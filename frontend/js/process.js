@@ -59,17 +59,28 @@ window.renderPreviewBlocks = function (pages) {
             content = `<p style="color:#94a3b8;">(empty page)</p>`;
         } else {
             for (const block of page.blocks) {
+                const align = block.alignment || "left";
+                const alignStyle = `text-align:${align};`;
+
                 if (block.type === "heading") {
-                    const level = block.level || 1;
-                    const size = level === 1 ? "1.4rem" : level === 2 ? "1.15rem" : "1rem";
-                    const text = (block.runs || []).map(r => r.text).join("");
-                    content += `<h${level} style="font-size:${size}; margin:0.5rem 0;">${highlightUncertain(escapeHtml(text))}</h${level}>`;
-                } else if (block.type === "list_item") {
-                    content += `<ul style="margin:0.25rem 0 0.5rem 1.2rem;">`;
-                    for (const item of (block.items || [])) {
-                        content += `<li>${highlightUncertain(escapeHtml(item))}</li>`;
+                    const level = block.level || 2;
+                    const size = level === 1 ? "1.5rem" : level === 2 ? "1.2rem" : "1.05rem";
+                    const weight = level === 1 ? "700" : "600";
+                    const runsHtml = renderRuns(block.runs || []);
+                    content += `<h${Math.min(level, 6)} style="font-size:${size}; font-weight:${weight}; margin:0.6rem 0 0.4rem; ${alignStyle}">${runsHtml}</h${Math.min(level, 6)}>`;
+
+                } else if (block.type === "list" || block.type === "list_item") {
+                    // Handle both new "list" and legacy "list_item"
+                    const items = block.items || [];
+                    const style = block.list_style || (block.type === "list_item" ? "unordered" : "unordered");
+                    const tag = style === "ordered" ? "ol" : "ul";
+                    let listHtml = `<${tag} style="margin:0.3rem 0 0.6rem 1.6rem; ${alignStyle}">`;
+                    for (const item of items) {
+                        listHtml += `<li style="margin:0.15rem 0;">${highlightUncertain(escapeHtml(item))}</li>`;
                     }
-                    content += `</ul>`;
+                    listHtml += `</${tag}>`;
+                    content += listHtml;
+
                 } else if (block.type === "table") {
                     const rows = block.rows || [];
                     content += `<table style="border-collapse:collapse; width:100%; margin:0.5rem 0;">`;
@@ -81,16 +92,11 @@ window.renderPreviewBlocks = function (pages) {
                         content += "</tr>";
                     }
                     content += `</table>`;
+
                 } else {
-                    const runsHtml = (block.runs || []).map(r => {
-                        let t = escapeHtml(r.text);
-                        t = highlightUncertain(t);
-                        if (r.bold) t = `<strong>${t}</strong>`;
-                        if (r.italic) t = `<em>${t}</em>`;
-                        if (r.underline) t = `<u>${t}</u>`;
-                        return t;
-                    }).join("");
-                    content += `<p style="margin:0.4rem 0; line-height:1.5;">${runsHtml}</p>`;
+                    // paragraph
+                    const runsHtml = renderRuns(block.runs || []);
+                    content += `<p style="margin:0.4rem 0; line-height:1.55; ${alignStyle}">${runsHtml}</p>`;
                 }
             }
         }
@@ -105,6 +111,18 @@ window.renderPreviewBlocks = function (pages) {
         if (firstTab) firstTab.classList.add("active");
     }
 };
+
+// Render inline runs with bold/italic/underline
+function renderRuns(runs) {
+    return (runs || []).map(r => {
+        let t = escapeHtml(r.text || "");
+        t = highlightUncertain(t);
+        if (r.bold) t = `<strong>${t}</strong>`;
+        if (r.italic) t = `<em>${t}</em>`;
+        if (r.underline) t = `<u>${t}</u>`;
+        return t;
+    }).join("");
+}
 
 window.showPage = function (pageNumber) {
     document.querySelectorAll(".page-content").forEach(el => el.style.display = "none");
