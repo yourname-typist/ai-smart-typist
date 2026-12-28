@@ -8,6 +8,7 @@ Phase 12a flow:
 - Frontend polls /api/jobs/{job_id} for progress
 - GET /api/result/{document_id} returns all page OCR results
 - GET /api/documents returns recent documents + pages for live sync
+- DELETE /api/documents resets all sessions for this user
 """
 import asyncio
 import logging
@@ -271,16 +272,13 @@ async def get_result(document_id: str, user=Depends(get_current_user)):
 
 
 # ============================================================
-# NEW: Live Sync endpoint
+# Live Sync endpoint
 # ============================================================
 @router.get("/api/documents")
 async def list_documents(user=Depends(get_current_user)):
     """
     List recent documents for the current user with their completed pages.
     Used for live-sync between mobile and PC (and sessions sidebar).
-
-    Returns up to 10 most recent documents, ordered by created_at desc.
-    Each document includes its list of pages (with blocks, plain_text, etc.)
     """
     user_id = user.get("id")
     if not user_id:
@@ -338,3 +336,59 @@ async def list_documents(user=Depends(get_current_user)):
         })
 
     return {"documents": result}
+
+
+# ============================================================
+# Reset all sessions for current user
+# ============================================================
+@router.delete("/api/documents")
+async def delete_all_documents(user=Depends(get_current_user)):
+    """
+    Delete all documents (sessions), their pages, and jobs for this user.
+    Also removes uploaded files from Supabase Storage.
+    """
+    user_id = user.get("id")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Invalid user")
+
+    supabase = get_supabase()
+    bucket = get_storage_bucket()
+
+    try:
+        docs_resp = (
+            supabase.table("documents")
+            .select("id, storage_path, storage_paths")
+            .eq("user_id", user_id)
+            .execute()
+        )
+        docs = docs_resp.data or []
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Fetch failed: {str(e)}")
+
+    # Collect file paths from Supabase Storage
+    paths_to_remove = []
+    for d in docs:
+        if d.get("storage_path"):
+            paths_to_remove.append(d["storage_path"])
+        if d.get("storage_paths"):
+            paths_to_remove.extend(d["storage_paths"])
+
+    if paths_to_remove:
+        try:
+            supabase.storage.from_(bucket).remove(paths_to_remove)
+        except Exception as e:
+            logger.error(f"[RESET] Storage remove failed: {str(e)}")
+
+    # Delete documents (cascade removes ocr_pages if FK set)
+    try:
+        supabase.table("documents").delete().eq("user_id", user_id).execute()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Delete failed: {str(e)}")
+
+    # Delete jobs explicitly (safety)
+    try:
+        supabase.table("jobs").delete().eq("user_id", user_id).execute()
+    except Exception:
+        pass
+
+    return {"deleted": len(docs), "status": "ok"}
