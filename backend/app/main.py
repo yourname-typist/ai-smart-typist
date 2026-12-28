@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.routers import me as me_router
 from app.routers import upload as upload_router
+from app.routers import process as process_router
 
 settings = get_settings()
 
@@ -24,6 +25,7 @@ app.add_middleware(
 
 app.include_router(me_router.router)
 app.include_router(upload_router.router)
+app.include_router(process_router.router)
 
 
 @app.get("/api/health")
