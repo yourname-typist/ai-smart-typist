@@ -1,21 +1,11 @@
 """
 Convert PDF pages to images using PyMuPDF (fitz).
-PyMuPDF is a pure-Python wheel — no system dependencies (works on Render free tier).
 """
 import fitz  # PyMuPDF
 
 
 def pdf_to_page_images(pdf_bytes: bytes, dpi: int = 150) -> list:
-    """
-    Convert a PDF (bytes) into a list of PNG image bytes, one per page.
-
-    Args:
-        pdf_bytes: raw PDF file bytes
-        dpi: rendering resolution (150 = good balance of quality vs speed)
-
-    Returns:
-        list[bytes] — each item is PNG bytes for that page
-    """
+    """Convert PDF (bytes) into list of PNG image bytes, one per page."""
     images = []
     doc = fitz.open(stream=pdf_bytes, filetype="pdf")
     try:
