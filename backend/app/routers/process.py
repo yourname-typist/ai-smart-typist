@@ -1,7 +1,8 @@
 """
 /api/process — trigger background OCR on an uploaded document.
 
-Phase 11b flow:
+Phase 11c flow:
+- Supports single PDF, single image, OR multiple images (mobile scans)
 - POST /api/process returns job_id immediately
 - Background task processes pages sequentially
 - Frontend polls /api/jobs/{job_id} for progress
@@ -38,9 +39,6 @@ async def process_document(
     background_tasks: BackgroundTasks,
     user=Depends(get_current_user),
 ):
-    """
-    Create job, kick off background OCR task, return job_id immediately.
-    """
     user_id = user.get("id")
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid user")
@@ -61,11 +59,11 @@ async def process_document(
     except Exception:
         raise HTTPException(status_code=404, detail="Document not found")
 
-        file_type = (doc.get("file_type") or "").lower()
+    file_type = (doc.get("file_type") or "").lower()
     if file_type not in ("pdf", "jpg", "jpeg", "png", "images"):
         raise HTTPException(status_code=400, detail=f"Unsupported file type: {file_type}")
 
-        bucket = get_storage_bucket()
+    bucket = get_storage_bucket()
     pages_data = []
 
     try:
@@ -94,11 +92,6 @@ async def process_document(
             mime = "image/jpeg" if file_type in ("jpg", "jpeg") else "image/png"
             pages_data.append((1, file_bytes, mime))
             page_count = 1
-    except HTTPException:
-        raise
-    except Exception as e:
-        supabase.table("documents").update({"status": "failed"}).eq("id", body.document_id).execute()
-        raise HTTPException(status_code=500, detail=f"Could not process file: {str(e)}")
     except HTTPException:
         raise
     except Exception as e:
@@ -148,7 +141,6 @@ async def _run_ocr_job(job_id: str, document_id: str, mode: str, language: str, 
     results_count = 0
     failed = []
 
-    # Clear old OCR rows
     try:
         supabase.table("ocr_pages").delete().eq("document_id", document_id).execute()
     except Exception:
@@ -214,9 +206,6 @@ async def _run_ocr_job(job_id: str, document_id: str, mode: str, language: str, 
 
 @router.get("/api/jobs/{job_id}")
 async def get_job_status(job_id: str, user=Depends(get_current_user)):
-    """
-    Poll job status.
-    """
     user_id = user.get("id")
     job = get_job(job_id)
     if not job or job.get("user_id") != user_id:
@@ -234,9 +223,6 @@ async def get_job_status(job_id: str, user=Depends(get_current_user)):
 
 @router.get("/api/result/{document_id}")
 async def get_result(document_id: str, user=Depends(get_current_user)):
-    """
-    Fetch all OCR page results for a document (sorted by page_number).
-    """
     user_id = user.get("id")
     supabase = get_supabase()
 
