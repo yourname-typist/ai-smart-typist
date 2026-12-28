@@ -1,5 +1,5 @@
 // ============================================================
-// Process helper — Phase 11b: background job + polling
+// Process helper — Phase 11c + 12a
 // ============================================================
 
 window.processUploadedDocument = async function (documentId, mode, language, session) {
@@ -41,7 +41,9 @@ window.pollJob = async function (jobId, session, onProgress, maxWaitMs = 15 * 60
         if (!resp.ok) throw new Error("Could not poll job status");
         const job = await resp.json();
 
-        if (onProgress) onProgress(job);
+        if (onProgress) {
+            try { await onProgress(job); } catch (_) {}
+        }
 
         if (job.status === "completed") return job;
         if (job.status === "failed") throw new Error(job.error || "Job failed");
@@ -64,6 +66,7 @@ window.fetchResult = async function (documentId, session) {
 
 window.renderPreviewBlocks = function (pages) {
     const area = document.getElementById("previewArea");
+    if (!area) return;
     if (!pages || pages.length === 0) {
         area.innerHTML = "<div class='empty-state'><p>No text extracted.</p></div>";
         return;
@@ -170,3 +173,91 @@ function escapeHtml(s) {
 function highlightUncertain(s) {
     return s.replace(/\[\?(.+?)\?\]/g, '<mark style="background:#fef08a;">$1</mark>');
 }
+
+// ============================================================
+// Phase 12a — Live Sync helpers
+// ============================================================
+
+window.fetchRecentDocuments = async function (session) {
+    const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/documents", {
+        headers: { "Authorization": "Bearer " + session.access_token }
+    });
+    if (!resp.ok) throw new Error("Could not fetch documents");
+    return await resp.json();
+};
+
+/**
+ * Start a polling loop that calls onUpdate(docs) whenever the signature
+ * of the documents list changes (new doc, status change, or new pages).
+ * Returns a stop() function.
+ */
+window.startLiveSync = function (session, onUpdate, intervalMs = 5000) {
+    let lastSignature = "";
+    let stopped = false;
+    let timer = null;
+
+    async function tick() {
+        if (stopped) return;
+        try {
+            const data = await window.fetchRecentDocuments(session);
+            const docs = data.documents || [];
+
+            const sig = docs.map(d =>
+                d.document_id + ":" + d.status + ":" + (d.pages ? d.pages.length : 0)
+            ).join("|");
+
+            if (sig !== lastSignature) {
+                lastSignature = sig;
+                try { await onUpdate(docs); } catch (_) {}
+            }
+        } catch (e) {
+            // silent — network hiccup or Render sleeping
+        }
+        if (!stopped) {
+            timer = setTimeout(tick, intervalMs);
+        }
+    }
+
+    tick();
+
+    return function stop() {
+        stopped = true;
+        if (timer) clearTimeout(timer);
+    };
+};
+
+/**
+ * Render the sessions sidebar list.
+ * @param {Array} docs — documents from /api/documents
+ * @param {string|null} activeDocId — currently active session id
+ */
+window.renderSessionsList = function (docs, activeDocId) {
+    const listDiv = document.getElementById("sessionList");
+    if (!listDiv) return;
+
+    if (!docs || docs.length === 0) {
+        listDiv.innerHTML = `<div class="session-empty">No sessions yet.<br/>Upload a document to create one.</div>`;
+        return;
+    }
+
+    let html = "";
+    for (const doc of docs) {
+        const isActive = doc.document_id === activeDocId;
+        const status = doc.status || "uploaded";
+        const title = doc.filename || "Untitled";
+        const pages = doc.pages ? doc.pages.length : 0;
+        const total = doc.page_count || pages;
+
+        html += `
+            <div class="session-item ${isActive ? "active" : ""}"
+                 onclick="openSession('${doc.document_id}')">
+                <div class="session-title">${escapeHtml(title)}</div>
+                <div class="session-meta">
+                    <span>${pages}/${total} pages</span>
+                    <span class="session-status-badge ${status}">${status}</span>
+                </div>
+            </div>
+        `;
+    }
+    listDiv.innerHTML = html;
+};
