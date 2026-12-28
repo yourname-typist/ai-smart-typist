@@ -24,7 +24,7 @@ logger = logging.getLogger("uvicorn.error")
 
 router = APIRouter()
 
-PAGE_DELAY_SECONDS = 4.5
+PAGE_DELAY_SECONDS = 14
 
 
 class ProcessRequest(BaseModel):
