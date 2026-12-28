@@ -61,8 +61,8 @@ async def process_document(
     except Exception:
         raise HTTPException(status_code=404, detail="Document not found")
 
-    file_type = (doc.get("file_type") or "").lower()
-    if file_type not in ("pdf", "jpg", "jpeg", "png"):
+        file_type = (doc.get("file_type") or "").lower()
+    if file_type not in ("pdf", "jpg", "jpeg", "png", "images"):
         raise HTTPException(status_code=400, detail=f"Unsupported file type: {file_type}")
 
     storage_path = doc["storage_path"]
