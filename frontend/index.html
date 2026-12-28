@@ -12,6 +12,10 @@ body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, 
 h1 { color: #0a3d62; font-size: 2rem; margin-bottom: .75rem; }
 .tagline { color: #475569; font-size: 1.05rem; line-height: 1.5; margin-bottom: 1.5rem; }
 .status { font-size: .85rem; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 1.25rem; margin-top: 1.5rem; }
+.btn-row { margin-top: 1.5rem; display: flex; gap: 10px; justify-content: center; }
+.btn { padding: 10px 22px; border-radius: 8px; text-decoration: none; font-weight: 600; color: #fff; display: inline-block; }
+.btn-login { background: #0a3d62; }
+.btn-signup { background: #2563eb; }
 </style>
 </head>
 <body>
@@ -20,6 +24,11 @@ h1 { color: #0a3d62; font-size: 2rem; margin-bottom: .75rem; }
 <h1>AI Smart Typist</h1>
 <p class="tagline">Scan Anything. Extract Everything. Type Without Repeating.</p>
 <p class="status">Deployment pipeline is live. Building features...</p>
+
+<div class="btn-row">
+    <a href="login.html" class="btn btn-login">Login</a>
+    <a href="signup.html" class="btn btn-signup">Sign Up</a>
+</div>
 </div>
 </body>
 </html>
