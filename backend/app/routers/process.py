@@ -65,29 +65,40 @@ async def process_document(
     if file_type not in ("pdf", "jpg", "jpeg", "png", "images"):
         raise HTTPException(status_code=400, detail=f"Unsupported file type: {file_type}")
 
-    storage_path = doc["storage_path"]
-    bucket = get_storage_bucket()
-
-    # 2. Download bytes
-    try:
-        file_bytes = supabase.storage.from_(bucket).download(storage_path)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Could not download file: {str(e)}")
-
-    # 3. Build page-image list
+        bucket = get_storage_bucket()
     pages_data = []
+
     try:
         if file_type == "pdf":
+            storage_path = doc["storage_path"]
+            file_bytes = supabase.storage.from_(bucket).download(storage_path)
             page_images = pdf_to_page_images(file_bytes, dpi=150)
             if not page_images:
                 raise HTTPException(status_code=400, detail="PDF has no pages")
             for idx, img_bytes in enumerate(page_images, start=1):
                 pages_data.append((idx, img_bytes, "image/png"))
             page_count = len(page_images)
+
+        elif file_type == "images":
+            storage_paths = doc.get("storage_paths") or []
+            if not storage_paths:
+                raise HTTPException(status_code=400, detail="No image paths found")
+            for idx, path in enumerate(storage_paths, start=1):
+                img_bytes = supabase.storage.from_(bucket).download(path)
+                pages_data.append((idx, img_bytes, "image/jpeg"))
+            page_count = len(storage_paths)
+
         else:
+            storage_path = doc["storage_path"]
+            file_bytes = supabase.storage.from_(bucket).download(storage_path)
             mime = "image/jpeg" if file_type in ("jpg", "jpeg") else "image/png"
             pages_data.append((1, file_bytes, mime))
             page_count = 1
+    except HTTPException:
+        raise
+    except Exception as e:
+        supabase.table("documents").update({"status": "failed"}).eq("id", body.document_id).execute()
+        raise HTTPException(status_code=500, detail=f"Could not process file: {str(e)}")
     except HTTPException:
         raise
     except Exception as e:
