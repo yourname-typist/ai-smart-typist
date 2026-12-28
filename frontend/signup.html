@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign Up — AI Smart Typist</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', -apple-system, Tahoma, sans-serif; background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%); color: #1e293b; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
+        .card { background: #fff; border-radius: 16px; padding: 2.5rem 2rem; box-shadow: 0 10px 40px rgba(10, 61, 98, 0.12); max-width: 420px; width: 100%; }
+        .logo { text-align: center; margin-bottom: 1.5rem; }
+        .logo h1 { color: #0a3d62; font-size: 1.6rem; }
+        .logo p { color: #64748b; font-size: 0.85rem; margin-top: 4px; }
+        label { display: block; font-size: 0.85rem; color: #475569; margin-bottom: 6px; margin-top: 1rem; font-weight: 600; }
+        input { width: 100%; padding: 12px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 1rem; outline: none; }
+        input:focus { border-color: #2563eb; }
+        button { width: 100%; margin-top: 1.5rem; background: #0a3d62; color: white; padding: 12px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+        button:hover { background: #082c48; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .error { margin-top: 1rem; padding: 10px; background: #fee2e2; color: #991b1b; border-radius: 8px; font-size: 0.9rem; display: none; }
+        .success { margin-top: 1rem; padding: 10px; background: #dcfce7; color: #166534; border-radius: 8px; font-size: 0.9rem; display: none; }
+        .footer-link { text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: #64748b; }
+        .footer-link a { color: #2563eb; text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="logo">
+            <h1>Create Account</h1>
+            <p>Start scanning documents today</p>
+        </div>
+        <form id="signupForm">
+            <label>Full Name</label>
+            <input type="text" id="fullName" required placeholder="Your name" />
+            <label>Email</label>
+            <input type="email" id="email" required placeholder="you@example.com" />
+            <label>Password</label>
+            <input type="password" id="password" required minlength="6" placeholder="At least 6 characters" />
+            <button type="submit" id="submitBtn">Create Account</button>
+        </form>
+        <div class="error" id="errorBox"></div>
+        <div class="success" id="successBox"></div>
+        <div class="footer-link">Already have an account? <a href="login.html">Login</a></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        redirectIfLoggedIn();
+        const form = document.getElementById('signupForm');
+        const btn = document.getElementById('submitBtn');
+        const errBox = document.getElementById('errorBox');
+        const sucBox = document.getElementById('successBox');
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errBox.style.display = 'none';
+            sucBox.style.display = 'none';
+            btn.disabled = true;
+            btn.textContent = 'Creating account...';
+            try {
+                await signUpUser(document.getElementById('email').value.trim(), document.getElementById('password').value, document.getElementById('fullName').value.trim());
+                sucBox.textContent = 'Account created! You can now log in.';
+                sucBox.style.display = 'block';
+                setTimeout(() => { window.location.href = 'login.html'; }, 1500);
+            } catch (err) {
+                errBox.textContent = err.message || 'Signup failed.';
+                errBox.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = 'Create Account';
+            }
+        });
+    </script>
+</body>
+</html>
