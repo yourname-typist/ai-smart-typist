@@ -106,6 +106,7 @@
     <script src="js/auth.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/upload.js"></script>
+    <script src="js/process.js"></script>
     <script>
         // ============================================================
         // Dashboard initialization
@@ -174,24 +175,32 @@
             btn.textContent = "⏳ Uploading...";
 
             try {
-                const result = await window.uploadDocument(selectedFile, session);
-                showToast("✅ Uploaded: " + result.filename, "success");
-                console.log("Upload result:", result);
+                // 1. Upload file
+                const uploadResult = await window.uploadDocument(selectedFile, session);
+                const documentId = uploadResult.document_id;
+                console.log("Upload result:", uploadResult);
 
-                // Update preview area with success
-                document.getElementById("previewArea").innerHTML = `
-                    <div class="empty-state">
-                        <div class="icon">✅</div>
-                        <p><b>File uploaded successfully</b><br/>
-                        ${result.filename}<br/>
-                        <small>Document ID: ${result.document_id}</small></p>
-                    </div>
-                `;
+                // 2. Trigger OCR
+                btn.textContent = "🧠 Extracting text (this may take 20-40s)...";
+                const language = document.getElementById("languageSelect").value;
+
+                const processResult = await window.processUploadedDocument(
+                    documentId,
+                    currentMode,
+                    language,
+                    session
+                );
+                console.log("Process result:", processResult);
+
+                // 3. Render preview
+                window.renderPreviewBlocks(processResult.pages);
+                showToast("✅ Extraction complete!", "success");
 
                 btn.textContent = "🚀 Process Document";
                 btn.disabled = false;
+
             } catch (err) {
-                showToast("Upload failed: " + err.message, "error");
+                showToast("Processing failed: " + err.message, "error");
                 btn.textContent = "🚀 Process Document";
                 btn.disabled = false;
             }
