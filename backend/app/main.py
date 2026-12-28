@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.routers import me as me_router
 
 settings = get_settings()
 
@@ -11,7 +12,7 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# CORS — allow frontend origins
+# CORS
 origins = [o.strip() for o in settings.frontend_origins.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
@@ -20,6 +21,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Include routers
+app.include_router(me_router.router)
 
 
 @app.get("/api/health")
