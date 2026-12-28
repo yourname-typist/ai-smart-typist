@@ -105,6 +105,7 @@
     <script src="js/supabase-client.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/ui.js"></script>
+    <script src="js/upload.js"></script>
     <script>
         // ============================================================
         // Dashboard initialization
@@ -162,7 +163,38 @@
                 showToast("Please select a file first", "error");
                 return;
             }
-            showToast("Upload & process coming in next phase!", "info");
+            const session = await getCurrentSession();
+            if (!session) {
+                showToast("Session expired. Please login again.", "error");
+                return;
+            }
+
+            const btn = document.getElementById("processBtn");
+            btn.disabled = true;
+            btn.textContent = "⏳ Uploading...";
+
+            try {
+                const result = await window.uploadDocument(selectedFile, session);
+                showToast("✅ Uploaded: " + result.filename, "success");
+                console.log("Upload result:", result);
+
+                // Update preview area with success
+                document.getElementById("previewArea").innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">✅</div>
+                        <p><b>File uploaded successfully</b><br/>
+                        ${result.filename}<br/>
+                        <small>Document ID: ${result.document_id}</small></p>
+                    </div>
+                `;
+
+                btn.textContent = "🚀 Process Document";
+                btn.disabled = false;
+            } catch (err) {
+                showToast("Upload failed: " + err.message, "error");
+                btn.textContent = "🚀 Process Document";
+                btn.disabled = false;
+            }
         }
 
         // ============================================================
