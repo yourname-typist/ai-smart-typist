@@ -1,5 +1,5 @@
 """
-Gemini Vision OCR service with robust error handling + model fallback.
+Gemini Vision OCR service with auto-discovery + model fallback.
 """
 import os
 import json
@@ -17,8 +17,17 @@ from app.utils.prompt_templates import (
 logger = logging.getLogger("uvicorn.error")
 
 _GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-_PRIMARY_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
-_FALLBACK_MODELS = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.5-flash"]
+_PRIMARY_MODEL = os.getenv("GEMINI_MODEL", "").strip()
+
+# Priority order: newest free-tier vision models first
+_PREFERRED_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-2.5-flash",
+]
 
 
 def _pick_prompt(language: str) -> str:
@@ -40,6 +49,66 @@ def _clean_json(text: str) -> str:
             lines = lines[:-1]
         t = "\n".join(lines).strip()
     return t
+
+
+def _get_available_vision_models() -> list:
+    """
+    Query Gemini API for models available to this API key.
+    Returns list of model names that support generateContent and vision.
+    """
+    try:
+        genai.configure(api_key=_GEMINI_API_KEY)
+        available = []
+        for m in genai.list_models():
+            name = m.name.replace("models/", "")
+            # Only flash/lite models (vision-capable) and not image/tts/audio
+            if (
+                "flash" in name
+                and "image" not in name
+                and "tts" not in name
+                and "audio" not in name
+                and "live" not in name
+            ):
+                available.append(name)
+        logger.info(f"[OCR] Available models from API: {available}")
+        return available
+    except Exception as e:
+        logger.error(f"[OCR] Could not list models: {str(e)}")
+        return []
+
+
+def _build_model_order() -> list:
+    """
+    Build ordered list of models to try:
+    1. Env GEMINI_MODEL (if set)
+    2. Preferred models that are actually available
+    3. Any other available flash models
+    """
+    order = []
+
+    # 1. Env override first
+    if _PRIMARY_MODEL:
+        order.append(_PRIMARY_MODEL)
+
+    # 2. Discover available models
+    available = _get_available_vision_models()
+
+    # 3. Preferred models that exist
+    for m in _PREFERRED_MODELS:
+        if m in available and m not in order:
+            order.append(m)
+
+    # 4. Any remaining available models
+    for m in available:
+        if m not in order:
+            order.append(m)
+
+    # 5. Hard fallback (even if not discovered)
+    if not order:
+        order = _PREFERRED_MODELS.copy()
+
+    logger.info(f"[OCR] Model order: {order}")
+    return order
 
 
 def _call_gemini(model_name: str, prompt: str, image_part: dict) -> dict:
@@ -69,7 +138,7 @@ async def extract_page_from_image(
     page_number: int = 1,
 ) -> dict:
     """
-    Try primary model, then fallbacks. Raise last error if all fail.
+    Auto-discover available models and try each until one succeeds.
     """
     if not _GEMINI_API_KEY:
         raise Exception("GEMINI_API_KEY not configured")
@@ -77,14 +146,16 @@ async def extract_page_from_image(
     prompt = _pick_prompt(language)
     image_part = {"mime_type": mime_type, "data": image_bytes}
 
-    models_to_try = [_PRIMARY_MODEL] + [m for m in _FALLBACK_MODELS if m != _PRIMARY_MODEL]
+    models_to_try = _build_model_order()
     last_err = None
     data = None
+    used_model = None
 
     for model_name in models_to_try:
         try:
             logger.info(f"[OCR] Trying model: {model_name}")
             data = _call_gemini(model_name, prompt, image_part)
+            used_model = model_name
             logger.info(f"[OCR] Success with model: {model_name}")
             break
         except Exception as e:
@@ -101,6 +172,7 @@ async def extract_page_from_image(
     data.setdefault("blocks", [])
     data.setdefault("uncertain_words", [])
     data.setdefault("plain_text", "")
+    data["_model_used"] = used_model
 
     if not data["plain_text"]:
         parts = []
