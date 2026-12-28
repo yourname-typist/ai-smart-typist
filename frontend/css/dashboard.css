@@ -1,5 +1,5 @@
 /* ============================================================
-   AI SMART TYPIST — Dashboard Styles
+   AI SMART TYPIST — Dashboard Styles (Fully Responsive)
    ============================================================ */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -20,6 +20,8 @@ body {
     align-items: center;
     justify-content: space-between;
     box-shadow: 0 2px 8px rgba(10, 61, 98, 0.2);
+    flex-wrap: wrap;
+    gap: 8px;
 }
 .navbar .brand {
     font-size: 1.25rem;
@@ -32,11 +34,16 @@ body {
 .navbar .user-area {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     font-size: 0.9rem;
+    flex-wrap: wrap;
 }
 .navbar .user-email {
     opacity: 0.9;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .navbar .btn-logout {
     background: rgba(255, 255, 255, 0.15);
@@ -47,6 +54,7 @@ body {
     cursor: pointer;
     font-size: 0.85rem;
     transition: background 0.2s;
+    white-space: nowrap;
 }
 .navbar .btn-logout:hover {
     background: rgba(255, 255, 255, 0.25);
@@ -62,7 +70,7 @@ body {
 /* ---------- Top Stats Row ---------- */
 .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 16px;
     margin-bottom: 24px;
 }
@@ -129,19 +137,10 @@ body {
     border-color: #2563eb;
     background: #dbeafe;
 }
-.dropzone-icon {
-    font-size: 2.5rem;
-    margin-bottom: 8px;
-}
-.dropzone-text {
-    color: #1e40af;
-    font-weight: 600;
-    margin-bottom: 4px;
-}
-.dropzone-hint {
-    color: #64748b;
-    font-size: 0.8rem;
-}
+.dropzone-icon { font-size: 2.5rem; margin-bottom: 8px; }
+.dropzone-text { color: #1e40af; font-weight: 600; margin-bottom: 4px; }
+.dropzone-hint { color: #64748b; font-size: 0.8rem; }
+
 .file-info {
     margin-top: 12px;
     padding: 10px 14px;
@@ -155,9 +154,7 @@ body {
 .file-info.show { display: block; }
 
 /* ---------- Form Controls ---------- */
-.control-group {
-    margin-top: 16px;
-}
+.control-group { margin-top: 16px; }
 .control-group label {
     display: block;
     font-size: 0.82rem;
@@ -224,10 +221,7 @@ body {
     transition: transform 0.1s, box-shadow 0.2s;
 }
 .btn-primary:hover { box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35); }
-.btn-primary:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-}
+.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* ---------- Right panel placeholder ---------- */
 .empty-state {
@@ -372,9 +366,7 @@ body {
     overflow: hidden;
     background: #fff;
 }
-.thumb-img {
-    width: 100%; height: 100%; object-fit: cover;
-}
+.thumb-img { width: 100%; height: 100%; object-fit: cover; }
 .pdf-thumb {
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
@@ -422,10 +414,6 @@ body {
     grid-template-columns: 280px 1fr;
     gap: 20px;
     align-items: start;
-}
-@media (max-width: 1000px) {
-    .sessions-layout { grid-template-columns: 1fr; }
-    .sessions-sidebar { order: -1; }
 }
 
 .sessions-sidebar {
@@ -533,4 +521,134 @@ body {
     background: #16a34a;
     display: inline-block;
     animation: pulse 1.5s infinite;
+}
+
+/* ============================================================
+   MOBILE / TABLET RESPONSIVE FIXES
+   ============================================================ */
+
+/* Tablet & smaller — sessions sidebar becomes normal block, NOT sticky */
+@media (max-width: 1000px) {
+    .sessions-layout {
+        display: block;
+    }
+    .sessions-sidebar {
+        position: static;
+        max-height: none;
+        margin-bottom: 16px;
+        overflow-y: visible;
+    }
+    .session-list {
+        max-height: 240px;
+        overflow-y: auto;
+    }
+}
+
+/* Phone (<= 640px) — compact everything */
+@media (max-width: 640px) {
+    .navbar {
+        padding: 12px 14px;
+    }
+    .navbar .brand { font-size: 1.05rem; }
+    .navbar .user-email {
+        display: none;   /* hide email on phone (shown in stats card) */
+    }
+
+    .main-container {
+        padding: 12px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+    .stat-card {
+        padding: 12px;
+    }
+    .stat-card .label { font-size: 0.68rem; }
+    .stat-card .value { font-size: 1.1rem; }
+
+    .panel {
+        padding: 14px;
+        border-radius: 12px;
+    }
+    .panel h2 {
+        font-size: 1.05rem;
+        margin-bottom: 12px;
+    }
+
+    .upload-actions {
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 6px;
+    }
+    .btn-upload-action {
+        padding: 10px 4px;
+        font-size: 0.78rem;
+    }
+
+    .mode-cards {
+        grid-template-columns: 1fr;
+    }
+    .mode-card {
+        padding: 10px;
+    }
+    .mode-card .mode-title { font-size: 0.85rem; }
+    .mode-card .mode-desc { font-size: 0.72rem; }
+
+    .btn-primary {
+        padding: 12px;
+        font-size: 0.95rem;
+    }
+
+    .pages-thumbs {
+        grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+        max-height: 200px;
+    }
+
+    .page-tabs {
+        gap: 4px;
+        padding-bottom: 6px;
+    }
+    .page-tab {
+        padding: 5px 10px;
+        font-size: 0.78rem;
+    }
+
+    .pages-container {
+        max-height: 420px;
+    }
+
+    .session-item {
+        padding: 8px 10px;
+    }
+    .session-item .session-title { font-size: 0.8rem; }
+    .session-item .session-meta { font-size: 0.68rem; }
+
+    .session-list {
+        max-height: 200px;
+    }
+
+    .toast-container {
+        bottom: 12px;
+        right: 12px;
+        left: 12px;
+    }
+    .toast {
+        padding: 10px 14px;
+        font-size: 0.85rem;
+    }
+}
+
+/* Very small phones (<= 380px) */
+@media (max-width: 380px) {
+    .upload-actions {
+        grid-template-columns: 1fr 1fr;
+    }
+    .btn-upload-action {
+        font-size: 0.75rem;
+    }
+    .stat-card .value {
+        font-size: 1rem;
+    }
 }
