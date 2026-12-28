@@ -1,5 +1,5 @@
 // ============================================================
-// Process helper — calls /api/process and renders page-wise preview
+// Process helper — Phase 11b: background job + polling
 // ============================================================
 
 window.processUploadedDocument = async function (documentId, mode, language, session) {
@@ -25,6 +25,36 @@ window.processUploadedDocument = async function (documentId, mode, language, ses
         throw new Error(detail);
     }
 
+    return await resp.json();
+};
+
+window.pollJob = async function (jobId, session, onProgress, maxWaitMs = 15 * 60 * 1000) {
+    const start = Date.now();
+    while (true) {
+        if (Date.now() - start > maxWaitMs) {
+            throw new Error("Processing timed out (15 minutes)");
+        }
+
+        const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/jobs/" + jobId, {
+            headers: { "Authorization": "Bearer " + session.access_token }
+        });
+        if (!resp.ok) throw new Error("Could not poll job status");
+        const job = await resp.json();
+
+        if (onProgress) onProgress(job);
+
+        if (job.status === "completed") return job;
+        if (job.status === "failed") throw new Error(job.error || "Job failed");
+
+        await new Promise(r => setTimeout(r, 3000));
+    }
+};
+
+window.fetchResult = async function (documentId, session) {
+    const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/result/" + documentId, {
+        headers: { "Authorization": "Bearer " + session.access_token }
+    });
+    if (!resp.ok) throw new Error("Could not fetch results");
     return await resp.json();
 };
 
@@ -70,9 +100,8 @@ window.renderPreviewBlocks = function (pages) {
                     content += `<h${Math.min(level, 6)} style="font-size:${size}; font-weight:${weight}; margin:0.6rem 0 0.4rem; ${alignStyle}">${runsHtml}</h${Math.min(level, 6)}>`;
 
                 } else if (block.type === "list" || block.type === "list_item") {
-                    // Handle both new "list" and legacy "list_item"
                     const items = block.items || [];
-                    const style = block.list_style || (block.type === "list_item" ? "unordered" : "unordered");
+                    const style = block.list_style || "unordered";
                     const tag = style === "ordered" ? "ol" : "ul";
                     let listHtml = `<${tag} style="margin:0.3rem 0 0.6rem 1.6rem; ${alignStyle}">`;
                     for (const item of items) {
@@ -94,7 +123,6 @@ window.renderPreviewBlocks = function (pages) {
                     content += `</table>`;
 
                 } else {
-                    // paragraph
                     const runsHtml = renderRuns(block.runs || []);
                     content += `<p style="margin:0.4rem 0; line-height:1.55; ${alignStyle}">${runsHtml}</p>`;
                 }
@@ -112,7 +140,6 @@ window.renderPreviewBlocks = function (pages) {
     }
 };
 
-// Render inline runs with bold/italic/underline
 function renderRuns(runs) {
     return (runs || []).map(r => {
         let t = escapeHtml(r.text || "");
