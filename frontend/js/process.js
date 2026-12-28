@@ -1,5 +1,5 @@
 // ============================================================
-// Process helper — calls /api/process and renders preview
+// Process helper — calls /api/process and renders page-wise preview
 // ============================================================
 
 window.processUploadedDocument = async function (documentId, mode, language, session) {
@@ -28,7 +28,10 @@ window.processUploadedDocument = async function (documentId, mode, language, ses
     return await resp.json();
 };
 
-// Render structured blocks into preview HTML
+// ============================================================
+// Render structured blocks page-wise (with tabs)
+// ============================================================
+
 window.renderPreviewBlocks = function (pages) {
     const area = document.getElementById("previewArea");
     if (!pages || pages.length === 0) {
@@ -36,42 +39,80 @@ window.renderPreviewBlocks = function (pages) {
         return;
     }
 
-    let html = "";
-    for (const page of pages) {
-        html += `<div style="margin-bottom:1rem;">`;
-        for (const block of (page.blocks || [])) {
-            if (block.type === "heading") {
-                const level = block.level || 1;
-                const size = level === 1 ? "1.4rem" : level === 2 ? "1.15rem" : "1rem";
-                const text = (block.runs || []).map(r => r.text).join("");
-                html += `<h${level} style="font-size:${size}; margin:0.5rem 0;">${escapeHtml(text)}</h${level}>`;
-            } else if (block.type === "list_item") {
-                html += `<ul style="margin:0.25rem 0 0.5rem 1.2rem;">`;
-                for (const item of (block.items || [])) {
-                    html += `<li>${escapeHtml(item)}</li>`;
-                }
-                html += `</ul>`;
-            } else if (block.type === "table") {
-                const rows = block.rows || [];
-                html += `<table style="border-collapse:collapse; width:100%; margin:0.5rem 0;">`;
-                for (const row of rows) {
-                    html += "<tr>";
-                    for (const cell of row) {
-                        html += `<td style="border:1px solid #cbd5e1; padding:6px;">${escapeHtml(cell)}</td>`;
-                    }
-                    html += "</tr>";
-                }
-                html += `</table>`;
-            } else {
-                // paragraph
-                const text = (block.runs || []).map(r => r.text).join("");
-                html += `<p style="margin:0.4rem 0; line-height:1.5;">${escapeHtml(text)}</p>`;
-            }
+    const isMulti = pages.length > 1;
+
+    let tabsHtml = "";
+    if (isMulti) {
+        tabsHtml = `<div class="page-tabs">`;
+        for (const p of pages) {
+            tabsHtml += `<button class="page-tab" data-page="${p.page_number}" onclick="showPage(${p.page_number})">Page ${p.page_number}</button>`;
         }
-        html += `</div>`;
+        tabsHtml += `</div>`;
     }
 
-    area.innerHTML = html;
+    let pagesHtml = "";
+    for (const page of pages) {
+        const hidden = page.page_number === 1 ? "" : "display:none;";
+        let content = "";
+
+        if (!page.blocks || page.blocks.length === 0) {
+            content = `<p style="color:#94a3b8;">(empty page)</p>`;
+        } else {
+            for (const block of page.blocks) {
+                if (block.type === "heading") {
+                    const level = block.level || 1;
+                    const size = level === 1 ? "1.4rem" : level === 2 ? "1.15rem" : "1rem";
+                    const text = (block.runs || []).map(r => r.text).join("");
+                    content += `<h${level} style="font-size:${size}; margin:0.5rem 0;">${highlightUncertain(escapeHtml(text))}</h${level}>`;
+                } else if (block.type === "list_item") {
+                    content += `<ul style="margin:0.25rem 0 0.5rem 1.2rem;">`;
+                    for (const item of (block.items || [])) {
+                        content += `<li>${highlightUncertain(escapeHtml(item))}</li>`;
+                    }
+                    content += `</ul>`;
+                } else if (block.type === "table") {
+                    const rows = block.rows || [];
+                    content += `<table style="border-collapse:collapse; width:100%; margin:0.5rem 0;">`;
+                    for (const row of rows) {
+                        content += "<tr>";
+                        for (const cell of row) {
+                            content += `<td style="border:1px solid #cbd5e1; padding:6px;">${highlightUncertain(escapeHtml(cell))}</td>`;
+                        }
+                        content += "</tr>";
+                    }
+                    content += `</table>`;
+                } else {
+                    const runsHtml = (block.runs || []).map(r => {
+                        let t = escapeHtml(r.text);
+                        t = highlightUncertain(t);
+                        if (r.bold) t = `<strong>${t}</strong>`;
+                        if (r.italic) t = `<em>${t}</em>`;
+                        if (r.underline) t = `<u>${t}</u>`;
+                        return t;
+                    }).join("");
+                    content += `<p style="margin:0.4rem 0; line-height:1.5;">${runsHtml}</p>`;
+                }
+            }
+        }
+
+        pagesHtml += `<div class="page-content" id="page-${page.page_number}" style="${hidden}">${content}</div>`;
+    }
+
+    area.innerHTML = tabsHtml + `<div class="pages-container">${pagesHtml}</div>`;
+
+    if (isMulti) {
+        const firstTab = area.querySelector(".page-tab");
+        if (firstTab) firstTab.classList.add("active");
+    }
+};
+
+window.showPage = function (pageNumber) {
+    document.querySelectorAll(".page-content").forEach(el => el.style.display = "none");
+    document.querySelectorAll(".page-tab").forEach(el => el.classList.remove("active"));
+    const el = document.getElementById("page-" + pageNumber);
+    if (el) el.style.display = "block";
+    const tab = document.querySelector(`.page-tab[data-page="${pageNumber}"]`);
+    if (tab) tab.classList.add("active");
 };
 
 function escapeHtml(s) {
@@ -79,4 +120,8 @@ function escapeHtml(s) {
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
+}
+
+function highlightUncertain(s) {
+    return s.replace(/\[\?(.+?)\?\]/g, '<mark style="background:#fef08a;">$1</mark>');
 }
