@@ -1,39 +1,46 @@
 """
-/api/process — trigger OCR on an uploaded document.
-Supports:
-  - Single-page JPG/PNG images
-  - Multi-page PDFs (converted to page images then OCR'd one by one)
+/api/process — trigger background OCR on an uploaded document.
+
+Phase 11b flow:
+- POST /api/process returns job_id immediately
+- Background task processes pages sequentially
+- Frontend polls /api/jobs/{job_id} for progress
+- GET /api/result/{document_id} returns all page OCR results
 """
 import asyncio
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from pydantic import BaseModel
 
 from app.auth import get_current_user
 from app.services.supabase_service import get_supabase, get_storage_bucket
 from app.services.gemini_service import extract_page_from_image
 from app.services.pdf_to_images import pdf_to_page_images
+from app.services.job_service import create_job, update_job, get_job
 
 logger = logging.getLogger("uvicorn.error")
 
 router = APIRouter()
 
-# Delay between pages to avoid Gemini free-tier rate limit (15 req/min)
 PAGE_DELAY_SECONDS = 4.5
 
 
 class ProcessRequest(BaseModel):
     document_id: str
-    mode: str = "replica"       # replica | a4
-    language: str = "auto"      # en | hi | auto
+    mode: str = "replica"
+    language: str = "auto"
 
 
 @router.post("/api/process")
 async def process_document(
     body: ProcessRequest,
+    background_tasks: BackgroundTasks,
     user=Depends(get_current_user),
 ):
+    """
+    Create job, kick off background OCR task, return job_id immediately.
+    """
     user_id = user.get("id")
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid user")
@@ -67,12 +74,6 @@ async def process_document(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Could not download file: {str(e)}")
 
-    # Mark processing
-    try:
-        supabase.table("documents").update({"status": "processing"}).eq("id", body.document_id).execute()
-    except Exception:
-        pass
-
     # 3. Build page-image list
     pages_data = []
     try:
@@ -95,30 +96,71 @@ async def process_document(
 
     logger.info(f"[PROCESS] document={body.document_id} pages={page_count}")
 
-    # 4. Clear old OCR rows
+    # 4. Create job row
+    job = create_job(user_id, body.document_id, page_count, body.mode, body.language)
+    job_id = job["id"]
+
+    # Mark document as processing
     try:
-        supabase.table("ocr_pages").delete().eq("document_id", body.document_id).execute()
+        supabase.table("documents").update({
+            "status": "processing",
+            "page_count": page_count,
+            "mode": body.mode,
+            "language": body.language,
+        }).eq("id", body.document_id).execute()
     except Exception:
         pass
 
-    # 5. OCR each page
-    results = []
-    failed_pages = []
+    # 5. Schedule background task
+    background_tasks.add_task(
+        _run_ocr_job,
+        job_id,
+        body.document_id,
+        body.mode,
+        body.language,
+        pages_data,
+    )
+
+    return {
+        "job_id": job_id,
+        "document_id": body.document_id,
+        "status": "queued",
+        "pages_total": page_count,
+    }
+
+
+async def _run_ocr_job(job_id: str, document_id: str, mode: str, language: str, pages_data: list):
+    """
+    Background worker. Processes pages one by one, updates job progress.
+    """
+    supabase = get_supabase()
+    results_count = 0
+    failed = []
+
+    # Clear old OCR rows
+    try:
+        supabase.table("ocr_pages").delete().eq("document_id", document_id).execute()
+    except Exception:
+        pass
+
+    update_job(job_id, status="processing")
 
     for (page_no, img_bytes, mime) in pages_data:
         try:
+            update_job(job_id, current_page=page_no)
+
             if page_no > 1:
                 await asyncio.sleep(PAGE_DELAY_SECONDS)
 
             ocr = await extract_page_from_image(
                 image_bytes=img_bytes,
                 mime_type=mime,
-                language=body.language,
+                language=language,
                 page_number=page_no,
             )
 
             supabase.table("ocr_pages").insert({
-                "document_id": body.document_id,
+                "document_id": document_id,
                 "page_number": page_no,
                 "raw_json": ocr,
                 "plain_text": ocr.get("plain_text", ""),
@@ -126,20 +168,15 @@ async def process_document(
                 "uncertain_spans": ocr.get("uncertain_words", []),
             }).execute()
 
-            results.append({
-                "page_number": page_no,
-                "language_detected": ocr.get("language_detected"),
-                "blocks": ocr.get("blocks", []),
-                "uncertain_words": ocr.get("uncertain_words", []),
-                "plain_text": ocr.get("plain_text", ""),
-            })
+            results_count += 1
+            update_job(job_id, pages_done=results_count)
 
         except Exception as e:
-            logger.error(f"[PROCESS] page {page_no} failed: {str(e)}")
-            failed_pages.append({"page_number": page_no, "error": str(e)})
+            logger.error(f"[JOB {job_id}] page {page_no} failed: {str(e)}")
+            failed.append({"page": page_no, "error": str(e)})
             try:
                 supabase.table("ocr_pages").insert({
-                    "document_id": body.document_id,
+                    "document_id": document_id,
                     "page_number": page_no,
                     "raw_json": {"error": str(e)},
                     "plain_text": "",
@@ -149,22 +186,87 @@ async def process_document(
             except Exception:
                 pass
 
-    # 6. Update document status
-    final_status = "completed" if results else "failed"
+    final_status = "completed" if results_count > 0 else "failed"
+    error_msg = None
+    if failed:
+        error_msg = f"{len(failed)} page(s) failed"
+
+    update_job(job_id, status=final_status, pages_done=results_count, error=error_msg)
+
     try:
         supabase.table("documents").update({
             "status": final_status,
-            "page_count": page_count,
-            "mode": body.mode,
-            "language": body.language,
-        }).eq("id", body.document_id).execute()
+        }).eq("id", document_id).execute()
     except Exception:
         pass
 
+
+@router.get("/api/jobs/{job_id}")
+async def get_job_status(job_id: str, user=Depends(get_current_user)):
+    """
+    Poll job status.
+    """
+    user_id = user.get("id")
+    job = get_job(job_id)
+    if not job or job.get("user_id") != user_id:
+        raise HTTPException(status_code=404, detail="Job not found")
     return {
-        "document_id": body.document_id,
-        "status": final_status,
-        "page_count": page_count,
-        "pages": results,
-        "failed_pages": failed_pages,
+        "job_id": job["id"],
+        "document_id": job["document_id"],
+        "status": job["status"],
+        "pages_total": job["pages_total"],
+        "pages_done": job["pages_done"],
+        "current_page": job["current_page"],
+        "error": job.get("error"),
+    }
+
+
+@router.get("/api/result/{document_id}")
+async def get_result(document_id: str, user=Depends(get_current_user)):
+    """
+    Fetch all OCR page results for a document (sorted by page_number).
+    """
+    user_id = user.get("id")
+    supabase = get_supabase()
+
+    try:
+        doc = (
+            supabase.table("documents")
+            .select("*")
+            .eq("id", document_id)
+            .eq("user_id", user_id)
+            .single()
+            .execute()
+        ).data
+    except Exception:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    try:
+        pages_resp = (
+            supabase.table("ocr_pages")
+            .select("*")
+            .eq("document_id", document_id)
+            .order("page_number")
+            .execute()
+        )
+        rows = pages_resp.data or []
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not fetch results: {str(e)}")
+
+    pages = []
+    for row in rows:
+        rj = row.get("raw_json") or {}
+        pages.append({
+            "page_number": row["page_number"],
+            "language_detected": rj.get("language_detected"),
+            "blocks": rj.get("blocks", []),
+            "uncertain_words": rj.get("uncertain_words", []),
+            "plain_text": row.get("plain_text", ""),
+        })
+
+    return {
+        "document_id": document_id,
+        "status": doc.get("status"),
+        "page_count": doc.get("page_count"),
+        "pages": pages,
     }
