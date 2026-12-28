@@ -324,14 +324,26 @@
                 `;
                 btn.textContent = "⏳ Processing...";
 
+                // Incremental preview — render each completed page as soon as it's ready
+                let lastRenderedCount = 0;
                 await window.pollJob(
                     processResp.job_id,
                     session,
-                    (job) => {
+                    async (job) => {
                         const el = document.getElementById("progressText");
                         if (el) {
                             el.textContent = `Pages ${job.pages_done} / ${job.pages_total}` +
                                 (job.current_page ? ` (now on page ${job.current_page})` : "");
+                        }
+
+                        if (job.pages_done > lastRenderedCount) {
+                            lastRenderedCount = job.pages_done;
+                            try {
+                                const partial = await window.fetchResult(documentId, session);
+                                if (partial.pages && partial.pages.length > 0) {
+                                    window.renderPreviewBlocks(partial.pages);
+                                }
+                            } catch (_) { /* ignore transient errors */ }
                         }
                     }
                 );
