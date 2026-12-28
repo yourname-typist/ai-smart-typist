@@ -346,4 +346,120 @@
         // ============ Process ============
         async function processDocument() {
             if (selectedFiles.length === 0) {
-                showToast("Please add at least one page first", "
+                showToast("Please add at least one page first", "error");
+                return;
+            }
+            const session = await getCurrentSession();
+            if (!session) {
+                showToast("Session expired.", "error");
+                return;
+            }
+
+            const btn = document.getElementById("processBtn");
+            const preview = document.getElementById("previewArea");
+            btn.disabled = true;
+            window.__isProcessing = true;
+
+            try {
+                btn.textContent = "⏳ Uploading...";
+                const uploadResult = await window.uploadDocument(selectedFiles, session);
+                const documentId = uploadResult.document_id;
+                activeDocumentId = documentId;
+
+                btn.textContent = "🧠 Starting OCR job...";
+                const language = document.getElementById("languageSelect").value;
+                const processResp = await window.processUploadedDocument(
+                    documentId, currentMode, language, session
+                );
+
+                preview.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">⏳</div>
+                        <p><b>Processing...</b></p>
+                        <p id="progressText" style="margin-top:8px;">Pages 0 / ${processResp.pages_total}</p>
+                    </div>`;
+                btn.textContent = "⏳ Processing...";
+
+                let lastRenderedCount = 0;
+                await window.pollJob(
+                    processResp.job_id,
+                    session,
+                    async (job) => {
+                        const el = document.getElementById("progressText");
+                        if (el) {
+                            el.textContent = `Pages ${job.pages_done} / ${job.pages_total}` +
+                                (job.current_page ? ` (now on page ${job.current_page})` : "");
+                        }
+                        if (job.pages_done > lastRenderedCount) {
+                            lastRenderedCount = job.pages_done;
+                            try {
+                                const partial = await window.fetchResult(documentId, session);
+                                if (partial.pages && partial.pages.length > 0) {
+                                    window.renderPreviewBlocks(partial.pages);
+                                }
+                            } catch (_) {}
+                        }
+                    }
+                );
+
+                btn.textContent = "📥 Loading results...";
+                const result = await window.fetchResult(documentId, session);
+                window.renderPreviewBlocks(result.pages);
+                showToast("✅ Extraction complete!", "success");
+
+                selectedFiles = [];
+                modeIsPdf = false;
+                renderPagesList();
+
+            } catch (err) {
+                showToast("Processing failed: " + err.message, "error");
+                preview.innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>${escapeHtml(err.message)}</p></div>`;
+            }
+
+            btn.textContent = "🚀 Process All Pages";
+            btn.disabled = false;
+            window.__isProcessing = false;
+        }
+
+        function escapeHtml(s) {
+            return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // ============ Boot ============
+        (async () => {
+            const session = await requireAuth();
+            if (!session) return;
+
+            document.getElementById("userEmail").textContent = session.user.email;
+            await loadProfile(session);
+
+            document.getElementById("cameraInput").addEventListener("change", (e) => addFiles(e.target.files));
+            document.getElementById("galleryInput").addEventListener("change", (e) => addFiles(e.target.files));
+            document.getElementById("pdfInput").addEventListener("change", (e) => addFiles(e.target.files));
+
+            // Live sync
+            window.startLiveSync(session, (docs) => {
+                window.__lastDocs = docs;
+                window.renderSessionsList(docs, activeDocumentId);
+
+                if (window.__isProcessing) return;
+
+                if (!activeDocumentId) {
+                    const latest = docs.find(d => d.pages && d.pages.length > 0);
+                    if (latest) {
+                        activeDocumentId = latest.document_id;
+                        window.renderPreviewBlocks(latest.pages);
+                        window.renderSessionsList(docs, activeDocumentId);
+                    }
+                    return;
+                }
+
+                const active = docs.find(d => d.document_id === activeDocumentId);
+                if (active && active.pages && active.pages.length > 0) {
+                    window.renderPreviewBlocks(active.pages);
+                }
+            }, 5000);
+        })();
+    </script>
+</body>
+</html>
