@@ -1,0 +1,265 @@
+/* ============================================================
+   AI SMART TYPIST — Dashboard Styles
+   ============================================================ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Segoe UI', -apple-system, Tahoma, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+    min-height: 100vh;
+}
+
+/* ---------- Top Navbar ---------- */
+.navbar {
+    background: #0a3d62;
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(10, 61, 98, 0.2);
+}
+.navbar .brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+.navbar .brand span {
+    color: #7dd3fc;
+}
+.navbar .user-area {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 0.9rem;
+}
+.navbar .user-email {
+    opacity: 0.9;
+}
+.navbar .btn-logout {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: background 0.2s;
+}
+.navbar .btn-logout:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+/* ---------- Layout ---------- */
+.main-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+/* ---------- Top Stats Row ---------- */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.stat-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 2px 8px rgba(10, 61, 98, 0.06);
+    border-left: 4px solid #2563eb;
+}
+.stat-card .label {
+    font-size: 0.78rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+}
+.stat-card .value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #0a3d62;
+}
+.stat-card.plan { border-left-color: #f59e0b; }
+.stat-card.pages { border-left-color: #10b981; }
+.stat-card.expiry { border-left-color: #8b5cf6; }
+
+/* ---------- Main Grid ---------- */
+.workspace-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+@media (max-width: 900px) {
+    .workspace-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- Panel ---------- */
+.panel {
+    background: #fff;
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 2px 12px rgba(10, 61, 98, 0.07);
+}
+.panel h2 {
+    color: #0a3d62;
+    font-size: 1.2rem;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ---------- Upload Dropzone ---------- */
+.dropzone {
+    border: 2px dashed #93c5fd;
+    border-radius: 12px;
+    padding: 32px 18px;
+    text-align: center;
+    cursor: pointer;
+    background: #eff6ff;
+    transition: all 0.2s;
+}
+.dropzone:hover, .dropzone.dragover {
+    border-color: #2563eb;
+    background: #dbeafe;
+}
+.dropzone-icon {
+    font-size: 2.5rem;
+    margin-bottom: 8px;
+}
+.dropzone-text {
+    color: #1e40af;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+.dropzone-hint {
+    color: #64748b;
+    font-size: 0.8rem;
+}
+.file-info {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: #f0f9ff;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: #0c4a6e;
+    display: none;
+    word-break: break-all;
+}
+.file-info.show { display: block; }
+
+/* ---------- Form Controls ---------- */
+.control-group {
+    margin-top: 16px;
+}
+.control-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.select-box, .text-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background: #fff;
+    color: #1e293b;
+    outline: none;
+}
+.select-box:focus, .text-input:focus { border-color: #2563eb; }
+
+.mode-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.mode-card {
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: #fff;
+}
+.mode-card:hover { border-color: #93c5fd; }
+.mode-card.active {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+.mode-card .mode-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #0a3d62;
+    margin-bottom: 4px;
+}
+.mode-card .mode-desc {
+    font-size: 0.75rem;
+    color: #64748b;
+    line-height: 1.35;
+}
+
+/* ---------- Action Buttons ---------- */
+.btn-primary {
+    width: 100%;
+    margin-top: 18px;
+    background: linear-gradient(135deg, #0a3d62, #2563eb);
+    color: #fff;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s;
+}
+.btn-primary:hover { box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35); }
+.btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* ---------- Right panel placeholder ---------- */
+.empty-state {
+    text-align: center;
+    color: #94a3b8;
+    padding: 40px 10px;
+    font-size: 0.95rem;
+}
+.empty-state .icon { font-size: 2.5rem; margin-bottom: 10px; }
+
+/* ---------- Alerts / Toasts ---------- */
+.toast-container {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.toast {
+    padding: 12px 18px;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 0.9rem;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    animation: slideIn 0.3s ease;
+}
+.toast.success { background: #16a34a; }
+.toast.error { background: #dc2626; }
+.toast.info { background: #2563eb; }
+@keyframes slideIn {
+    from { transform: translateX(120%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
