@@ -1,5 +1,6 @@
 """
-Gemini Vision OCR service with auto-discovery + model fallback + rate limit retry.
+Gemini Vision OCR service with auto-discovery + model fallback + rate limit retry
++ safety filter relaxation for user-owned documents.
 """
 import os
 import json
@@ -24,10 +25,10 @@ _PRIMARY_MODEL = os.getenv("GEMINI_MODEL", "").strip()
 _PREFERRED_MODELS = [
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
-    "gemini-2.5-flash-lite",
     "gemini-3.8-flash",
     "gemini-3.6-flash",
-    "gemini-2.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.7-flash",
 ]
 
 
@@ -101,7 +102,19 @@ def _call_gemini(model_name: str, prompt: str, image_part: dict) -> dict:
             "temperature": 0.0,
         },
     )
-    response = model.generate_content([prompt, image_part])
+
+    # Relax safety filters — user is transcribing their own legal/office documents
+    safety_settings = {
+        genai.types.HarmCategory.HARM_CATEGORY_HARASSMENT: genai.types.HarmBlockThreshold.BLOCK_NONE,
+        genai.types.HarmCategory.HARM_CATEGORY_HATE_SPEECH: genai.types.HarmBlockThreshold.BLOCK_NONE,
+        genai.types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT: genai.types.HarmBlockThreshold.BLOCK_NONE,
+        genai.types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT: genai.types.HarmBlockThreshold.BLOCK_NONE,
+    }
+
+    response = model.generate_content(
+        [prompt, image_part],
+        safety_settings=safety_settings,
+    )
     raw_text = getattr(response, "text", None)
     if not raw_text:
         raise Exception(f"Empty response from {model_name}")
@@ -143,7 +156,6 @@ async def extract_page_from_image(
             logger.error(f"[OCR] Model {model_name} failed: {err_str}")
             last_err = e
 
-            # If 429 rate limit, wait and retry same model once
             if "429" in err_str or "quota" in err_str.lower():
                 logger.info(f"[OCR] Rate limit hit on {model_name}, waiting 35s before retry...")
                 await asyncio.sleep(35)
@@ -163,7 +175,6 @@ async def extract_page_from_image(
     if data is None:
         raise Exception(f"All Gemini models failed. Last error: {str(last_err)}")
 
-    # Normalize fields
     data.setdefault("page_number", page_number)
     data.setdefault("language_detected", language or "auto")
     data.setdefault("blocks", [])
