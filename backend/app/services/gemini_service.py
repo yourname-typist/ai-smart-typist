@@ -1,9 +1,10 @@
 """
-Gemini Vision OCR service with auto-discovery + model fallback.
+Gemini Vision OCR service with auto-discovery + model fallback + rate limit retry.
 """
 import os
 import json
 import logging
+import asyncio
 
 import google.generativeai as genai
 
@@ -52,16 +53,11 @@ def _clean_json(text: str) -> str:
 
 
 def _get_available_vision_models() -> list:
-    """
-    Query Gemini API for models available to this API key.
-    Returns list of model names that support generateContent and vision.
-    """
     try:
         genai.configure(api_key=_GEMINI_API_KEY)
         available = []
         for m in genai.list_models():
             name = m.name.replace("models/", "")
-            # Only flash/lite models (vision-capable) and not image/tts/audio
             if (
                 "flash" in name
                 and "image" not in name
@@ -78,35 +74,18 @@ def _get_available_vision_models() -> list:
 
 
 def _build_model_order() -> list:
-    """
-    Build ordered list of models to try:
-    1. Env GEMINI_MODEL (if set)
-    2. Preferred models that are actually available
-    3. Any other available flash models
-    """
     order = []
-
-    # 1. Env override first
     if _PRIMARY_MODEL:
         order.append(_PRIMARY_MODEL)
-
-    # 2. Discover available models
     available = _get_available_vision_models()
-
-    # 3. Preferred models that exist
     for m in _PREFERRED_MODELS:
         if m in available and m not in order:
             order.append(m)
-
-    # 4. Any remaining available models
     for m in available:
         if m not in order:
             order.append(m)
-
-    # 5. Hard fallback (even if not discovered)
     if not order:
         order = _PREFERRED_MODELS.copy()
-
     logger.info(f"[OCR] Model order: {order}")
     return order
 
@@ -139,6 +118,7 @@ async def extract_page_from_image(
 ) -> dict:
     """
     Auto-discover available models and try each until one succeeds.
+    On 429 rate limit error, wait and retry the same model once.
     """
     if not _GEMINI_API_KEY:
         raise Exception("GEMINI_API_KEY not configured")
@@ -159,9 +139,26 @@ async def extract_page_from_image(
             logger.info(f"[OCR] Success with model: {model_name}")
             break
         except Exception as e:
-            logger.error(f"[OCR] Model {model_name} failed: {str(e)}")
+            err_str = str(e)
+            logger.error(f"[OCR] Model {model_name} failed: {err_str}")
             last_err = e
-            data = None
+
+            # If 429 rate limit, wait and retry same model once
+            if "429" in err_str or "quota" in err_str.lower():
+                logger.info(f"[OCR] Rate limit hit on {model_name}, waiting 35s before retry...")
+                await asyncio.sleep(35)
+                try:
+                    logger.info(f"[OCR] Retrying model: {model_name}")
+                    data = _call_gemini(model_name, prompt, image_part)
+                    used_model = model_name
+                    logger.info(f"[OCR] Success on retry with model: {model_name}")
+                    break
+                except Exception as e2:
+                    logger.error(f"[OCR] Retry failed for {model_name}: {str(e2)}")
+                    last_err = e2
+                    data = None
+            else:
+                data = None
 
     if data is None:
         raise Exception(f"All Gemini models failed. Last error: {str(last_err)}")
