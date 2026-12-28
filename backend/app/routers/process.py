@@ -1,12 +1,13 @@
 """
 /api/process — trigger background OCR on an uploaded document.
 
-Phase 11c flow:
+Phase 12a flow:
 - Supports single PDF, single image, OR multiple images (mobile scans)
 - POST /api/process returns job_id immediately
 - Background task processes pages sequentially
 - Frontend polls /api/jobs/{job_id} for progress
 - GET /api/result/{document_id} returns all page OCR results
+- GET /api/documents returns recent documents + pages for live sync
 """
 import asyncio
 import logging
@@ -267,3 +268,73 @@ async def get_result(document_id: str, user=Depends(get_current_user)):
         "page_count": doc.get("page_count"),
         "pages": pages,
     }
+
+
+# ============================================================
+# NEW: Live Sync endpoint
+# ============================================================
+@router.get("/api/documents")
+async def list_documents(user=Depends(get_current_user)):
+    """
+    List recent documents for the current user with their completed pages.
+    Used for live-sync between mobile and PC (and sessions sidebar).
+
+    Returns up to 10 most recent documents, ordered by created_at desc.
+    Each document includes its list of pages (with blocks, plain_text, etc.)
+    """
+    user_id = user.get("id")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Invalid user")
+
+    supabase = get_supabase()
+
+    try:
+        docs_resp = (
+            supabase.table("documents")
+            .select("*")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .limit(10)
+            .execute()
+        )
+        docs = docs_resp.data or []
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not fetch documents: {str(e)}")
+
+    result = []
+    for doc in docs:
+        try:
+            pages_resp = (
+                supabase.table("ocr_pages")
+                .select("*")
+                .eq("document_id", doc["id"])
+                .order("page_number")
+                .execute()
+            )
+            rows = pages_resp.data or []
+        except Exception:
+            rows = []
+
+        pages = []
+        for row in rows:
+            rj = row.get("raw_json") or {}
+            pages.append({
+                "page_number": row["page_number"],
+                "language_detected": rj.get("language_detected"),
+                "blocks": rj.get("blocks", []),
+                "uncertain_words": rj.get("uncertain_words", []),
+                "plain_text": row.get("plain_text", ""),
+            })
+
+        result.append({
+            "document_id": doc["id"],
+            "filename": doc.get("original_filename"),
+            "status": doc.get("status"),
+            "page_count": doc.get("page_count"),
+            "mode": doc.get("mode"),
+            "language": doc.get("language"),
+            "created_at": doc.get("created_at"),
+            "pages": pages,
+        })
+
+    return {"documents": result}
