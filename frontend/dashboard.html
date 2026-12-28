@@ -8,7 +8,6 @@
 </head>
 <body>
 
-    <!-- ================= TOP NAVBAR ================= -->
     <header class="navbar">
         <div class="brand">AI <span>Smart</span> Typist</div>
         <div class="user-area">
@@ -17,10 +16,8 @@
         </div>
     </header>
 
-    <!-- ================= MAIN ================= -->
     <main class="main-container">
 
-        <!-- ============ STATS ROW ============ -->
         <section class="stats-grid">
             <div class="stat-card plan">
                 <div class="label">Current Plan</div>
@@ -40,21 +37,38 @@
             </div>
         </section>
 
-        <!-- ============ WORKSPACE ============ -->
         <section class="workspace-grid">
 
-            <!-- ---------- LEFT: UPLOAD PANEL ---------- -->
+            <!-- LEFT: Upload Panel -->
             <div class="panel">
                 <h2>📄 Upload Document</h2>
 
-                <!-- Dropzone -->
-                <div class="dropzone" id="dropzone">
-                    <div class="dropzone-icon">☁️</div>
-                    <div class="dropzone-text">Click to browse, or drag a file here</div>
-                    <div class="dropzone-hint">PDF, JPG, PNG — max 25 MB</div>
+                <!-- Action buttons -->
+                <div class="upload-actions">
+                    <button class="btn-upload-action" onclick="openCamera()" title="Take photo with camera">
+                        📷 Camera
+                    </button>
+                    <button class="btn-upload-action" onclick="openGallery()" title="Select images (multiple)">
+                        🖼️ Gallery
+                    </button>
+                    <button class="btn-upload-action" onclick="openPdfPicker()" title="Upload PDF">
+                        📄 PDF
+                    </button>
                 </div>
-                <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png" style="display:none;" />
-                <div class="file-info" id="fileInfo"></div>
+
+                <!-- Hidden inputs -->
+                <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" />
+                <input type="file" id="galleryInput" accept=".jpg,.jpeg,.png" multiple style="display:none;" />
+                <input type="file" id="pdfInput" accept=".pdf" style="display:none;" />
+
+                <!-- Selected pages list (thumbnails) -->
+                <div id="pagesList" class="pages-list" style="display:none;">
+                    <div class="pages-list-header">
+                        <span id="pagesCount">0 pages selected</span>
+                        <button class="btn-clear-all" onclick="clearAllPages()">Clear all</button>
+                    </div>
+                    <div id="pagesThumbs" class="pages-thumbs"></div>
+                </div>
 
                 <!-- Extraction Mode -->
                 <div class="control-group">
@@ -81,25 +95,23 @@
                     </select>
                 </div>
 
-                <!-- Process Button -->
                 <button class="btn-primary" id="processBtn" disabled onclick="processDocument()">
-                    🚀 Process Document
+                    🚀 Process All Pages
                 </button>
             </div>
 
-            <!-- ---------- RIGHT: PREVIEW PANEL ---------- -->
+            <!-- RIGHT: Preview Panel -->
             <div class="panel">
                 <h2>👁️ Preview</h2>
                 <div class="empty-state" id="previewArea">
                     <div class="icon">📑</div>
-                    <p>Upload a document and click "Process Document"<br/>to see extracted text here.</p>
+                    <p>Add pages and click "Process All Pages"<br/>to see extracted text here.</p>
                 </div>
             </div>
 
         </section>
     </main>
 
-    <!-- ================= SCRIPTS ================= -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
     <script src="js/supabase-client.js"></script>
@@ -108,11 +120,9 @@
     <script src="js/upload.js"></script>
     <script src="js/process.js"></script>
     <script>
-        // ============================================================
-        // Dashboard initialization
-        // ============================================================
-        let selectedFile = null;
+        let selectedFiles = [];
         let currentMode = "replica";
+        let modeIsPdf = false;
 
         async function loadProfile(session) {
             try {
@@ -141,27 +151,145 @@
             document.getElementById("modeA4").classList.toggle("active", mode === "a4");
         }
 
-        function handleFileChosen(file) {
-            if (!file) return;
+        function openCamera() {
+            const camInput = document.getElementById("cameraInput");
+            camInput.value = "";
+            camInput.click();
+        }
+
+        function openGallery() {
+            const gInput = document.getElementById("galleryInput");
+            gInput.value = "";
+            gInput.click();
+        }
+
+        function openPdfPicker() {
+            const pInput = document.getElementById("pdfInput");
+            pInput.value = "";
+            pInput.click();
+        }
+
+        function addFiles(fileList) {
+            if (!fileList || fileList.length === 0) return;
+
+            const files = Array.from(fileList);
             const okTypes = ["application/pdf", "image/jpeg", "image/png"];
-            if (!okTypes.includes(file.type)) {
-                showToast("Only PDF, JPG, PNG allowed", "error");
+            const images = [];
+            let pdfFile = null;
+
+            for (const f of files) {
+                if (!okTypes.includes(f.type)) {
+                    showToast(`Unsupported: ${f.name}`, "error");
+                    continue;
+                }
+                if (f.size > 25 * 1024 * 1024) {
+                    showToast(`Too large (25MB max): ${f.name}`, "error");
+                    continue;
+                }
+                if (f.type === "application/pdf") {
+                    pdfFile = f;
+                } else {
+                    images.push(f);
+                }
+            }
+
+            if (pdfFile) {
+                if (selectedFiles.length > 0 || images.length > 0) {
+                    if (!confirm("PDF must be processed alone. Clear current selection and use this PDF?")) {
+                        return;
+                    }
+                }
+                selectedFiles = [pdfFile];
+                modeIsPdf = true;
+            } else {
+                if (modeIsPdf) {
+                    if (!confirm("Current selection is a PDF. Clear it and add images instead?")) {
+                        return;
+                    }
+                    selectedFiles = [];
+                    modeIsPdf = false;
+                }
+                if (selectedFiles.length + images.length > 100) {
+                    showToast("Max 100 images at a time", "error");
+                    return;
+                }
+                selectedFiles = selectedFiles.concat(images);
+            }
+
+            renderPagesList();
+        }
+
+        function renderPagesList() {
+            const listDiv = document.getElementById("pagesList");
+            const thumbsDiv = document.getElementById("pagesThumbs");
+            const countSpan = document.getElementById("pagesCount");
+            const processBtn = document.getElementById("processBtn");
+
+            if (selectedFiles.length === 0) {
+                listDiv.style.display = "none";
+                processBtn.disabled = true;
                 return;
             }
-            if (file.size > 25 * 1024 * 1024) {
-                showToast("File is larger than 25 MB", "error");
+
+            listDiv.style.display = "block";
+            processBtn.disabled = false;
+
+            if (modeIsPdf) {
+                countSpan.textContent = `1 PDF: ${selectedFiles[0].name}`;
+                thumbsDiv.innerHTML = `
+                    <div class="page-thumb pdf-thumb">
+                        <div class="pdf-icon">📄</div>
+                        <div class="thumb-name">${escapeHtml(selectedFiles[0].name)}</div>
+                        <button class="thumb-remove" onclick="removePage(0)">✖</button>
+                    </div>
+                `;
                 return;
             }
-            selectedFile = file;
-            const info = document.getElementById("fileInfo");
-            info.textContent = "✅ " + file.name + " (" + (file.size / 1024).toFixed(1) + " KB)";
-            info.classList.add("show");
-            document.getElementById("processBtn").disabled = false;
+
+            countSpan.textContent = `${selectedFiles.length} page(s) selected`;
+            thumbsDiv.innerHTML = "";
+            selectedFiles.forEach((file, index) => {
+                const thumbDiv = document.createElement("div");
+                thumbDiv.className = "page-thumb";
+
+                const img = document.createElement("img");
+                img.className = "thumb-img";
+                img.alt = `Page ${index + 1}`;
+                const url = URL.createObjectURL(file);
+                img.src = url;
+                img.onload = () => URL.revokeObjectURL(url);
+
+                const num = document.createElement("div");
+                num.className = "thumb-number";
+                num.textContent = index + 1;
+
+                const removeBtn = document.createElement("button");
+                removeBtn.className = "thumb-remove";
+                removeBtn.textContent = "✖";
+                removeBtn.onclick = () => removePage(index);
+
+                thumbDiv.appendChild(img);
+                thumbDiv.appendChild(num);
+                thumbDiv.appendChild(removeBtn);
+                thumbsDiv.appendChild(thumbDiv);
+            });
+        }
+
+        function removePage(index) {
+            selectedFiles.splice(index, 1);
+            if (selectedFiles.length === 0) modeIsPdf = false;
+            renderPagesList();
+        }
+
+        function clearAllPages() {
+            selectedFiles = [];
+            modeIsPdf = false;
+            renderPagesList();
         }
 
         async function processDocument() {
-            if (!selectedFile) {
-                showToast("Please select a file first", "error");
+            if (selectedFiles.length === 0) {
+                showToast("Please add at least one page first", "error");
                 return;
             }
             const session = await getCurrentSession();
@@ -175,13 +303,11 @@
             btn.disabled = true;
 
             try {
-                // 1. Upload
                 btn.textContent = "⏳ Uploading...";
-                const uploadResult = await window.uploadDocument(selectedFile, session);
+                const uploadResult = await window.uploadDocument(selectedFiles, session);
                 const documentId = uploadResult.document_id;
                 console.log("Upload result:", uploadResult);
 
-                // 2. Kick off background job
                 btn.textContent = "🧠 Starting OCR job...";
                 const language = document.getElementById("languageSelect").value;
                 const processResp = await window.processUploadedDocument(
@@ -189,7 +315,6 @@
                 );
                 console.log("Job created:", processResp);
 
-                // 3. Show progress UI
                 preview.innerHTML = `
                     <div class="empty-state">
                         <div class="icon">⏳</div>
@@ -199,7 +324,6 @@
                 `;
                 btn.textContent = "⏳ Processing...";
 
-                // 4. Poll until done
                 await window.pollJob(
                     processResp.job_id,
                     session,
@@ -212,7 +336,6 @@
                     }
                 );
 
-                // 5. Fetch results
                 btn.textContent = "📥 Loading results...";
                 const result = await window.fetchResult(documentId, session);
                 window.renderPreviewBlocks(result.pages);
@@ -224,7 +347,7 @@
                     `<div class="empty-state"><div class="icon">❌</div><p>${escapeHtml(err.message)}</p></div>`;
             }
 
-            btn.textContent = "🚀 Process Document";
+            btn.textContent = "🚀 Process All Pages";
             btn.disabled = false;
         }
 
@@ -232,9 +355,6 @@
             return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         }
 
-        // ============================================================
-        // Boot
-        // ============================================================
         (async () => {
             const session = await requireAuth();
             if (!session) return;
@@ -242,23 +362,9 @@
             document.getElementById("userEmail").textContent = session.user.email;
             await loadProfile(session);
 
-            // File input + dropzone
-            const dropzone = document.getElementById("dropzone");
-            const fileInput = document.getElementById("fileInput");
-
-            dropzone.addEventListener("click", () => fileInput.click());
-            fileInput.addEventListener("change", (e) => handleFileChosen(e.target.files[0]));
-
-            dropzone.addEventListener("dragover", (e) => {
-                e.preventDefault();
-                dropzone.classList.add("dragover");
-            });
-            dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-            dropzone.addEventListener("drop", (e) => {
-                e.preventDefault();
-                dropzone.classList.remove("dragover");
-                handleFileChosen(e.dataTransfer.files[0]);
-            });
+            document.getElementById("cameraInput").addEventListener("change", (e) => addFiles(e.target.files));
+            document.getElementById("galleryInput").addEventListener("change", (e) => addFiles(e.target.files));
+            document.getElementById("pdfInput").addEventListener("change", (e) => addFiles(e.target.files));
         })();
     </script>
 </body>
