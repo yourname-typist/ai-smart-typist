@@ -1,10 +1,14 @@
 // ============================================================
-// Upload helper — sends file to backend /api/upload
+// Upload helper — supports single PDF/image OR multiple images
 // ============================================================
 
-window.uploadDocument = async function (file, session) {
+window.uploadDocument = async function (files, session) {
+    const fileArr = Array.isArray(files) ? files : [files];
+
     const formData = new FormData();
-    formData.append("file", file);
+    for (const f of fileArr) {
+        formData.append("files", f);
+    }
 
     const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/upload", {
         method: "POST",
