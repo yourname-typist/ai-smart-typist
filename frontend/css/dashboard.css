@@ -115,7 +115,7 @@ body {
     gap: 8px;
 }
 
-/* ---------- Upload Dropzone ---------- */
+/* ---------- Upload Dropzone (legacy, kept for safety) ---------- */
 .dropzone {
     border: 2px dashed #93c5fd;
     border-radius: 12px;
@@ -294,3 +294,121 @@ body {
     overflow-y: auto;
     padding-right: 6px;
 }
+
+/* ---------- Camera / Gallery / PDF buttons ---------- */
+.upload-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.btn-upload-action {
+    background: #eff6ff;
+    border: 1.5px dashed #93c5fd;
+    color: #0a3d62;
+    padding: 14px 8px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.btn-upload-action:hover {
+    background: #dbeafe;
+    border-color: #2563eb;
+}
+
+/* ---------- Camera preview area ---------- */
+#cameraArea video {
+    width: 100%;
+    border-radius: 10px;
+    background: #000;
+}
+.btn-camera-capture {
+    background: #16a34a; color: #fff; border: none;
+    padding: 10px 16px; border-radius: 8px;
+    font-weight: 600; cursor: pointer;
+}
+.btn-camera-close {
+    background: #dc2626; color: #fff; border: none;
+    padding: 10px 16px; border-radius: 8px;
+    font-weight: 600; cursor: pointer;
+}
+
+/* ---------- Selected Pages List (thumbnails) ---------- */
+.pages-list {
+    margin-top: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px;
+    background: #f8fafc;
+}
+.pages-list-header {
+    display: flex; justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #0a3d62;
+}
+.btn-clear-all {
+    background: #fee2e2; color: #991b1b;
+    border: none; padding: 4px 10px;
+    border-radius: 6px; font-size: 0.8rem;
+    cursor: pointer; font-weight: 600;
+}
+.pages-thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+.page-thumb {
+    position: relative;
+    aspect-ratio: 3/4;
+    border: 2px solid #cbd5e1;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+}
+.thumb-img {
+    width: 100%; height: 100%; object-fit: cover;
+}
+.pdf-thumb {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 6px;
+}
+.pdf-icon { font-size: 2rem; }
+.thumb-name {
+    font-size: 0.7rem; color: #475569;
+    text-align: center;
+    margin-top: 4px;
+    max-width: 100%;
+    word-break: break-all;
+}
+.thumb-number {
+    position: absolute; top: 4px; left: 4px;
+    background: rgba(10, 61, 98, 0.85);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+.thumb-remove {
+    position: absolute; top: 4px; right: 4px;
+    background: rgba(220, 38, 38, 0.9);
+    color: #fff;
+    border: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.thumb-remove:hover { background: #b91c1c; }
