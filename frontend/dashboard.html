@@ -171,39 +171,65 @@
             }
 
             const btn = document.getElementById("processBtn");
+            const preview = document.getElementById("previewArea");
             btn.disabled = true;
-            btn.textContent = "⏳ Uploading...";
 
             try {
-                // 1. Upload file
+                // 1. Upload
+                btn.textContent = "⏳ Uploading...";
                 const uploadResult = await window.uploadDocument(selectedFile, session);
                 const documentId = uploadResult.document_id;
                 console.log("Upload result:", uploadResult);
 
-                // 2. Trigger OCR
-                btn.textContent = "🧠 Extracting text (this may take 20-40s)...";
+                // 2. Kick off background job
+                btn.textContent = "🧠 Starting OCR job...";
                 const language = document.getElementById("languageSelect").value;
-
-                const processResult = await window.processUploadedDocument(
-                    documentId,
-                    currentMode,
-                    language,
-                    session
+                const processResp = await window.processUploadedDocument(
+                    documentId, currentMode, language, session
                 );
-                console.log("Process result:", processResult);
+                console.log("Job created:", processResp);
 
-                // 3. Render preview
-                window.renderPreviewBlocks(processResult.pages);
+                // 3. Show progress UI
+                preview.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">⏳</div>
+                        <p><b>Processing...</b></p>
+                        <p id="progressText" style="margin-top:8px;">Pages 0 / ${processResp.pages_total}</p>
+                    </div>
+                `;
+                btn.textContent = "⏳ Processing...";
+
+                // 4. Poll until done
+                await window.pollJob(
+                    processResp.job_id,
+                    session,
+                    (job) => {
+                        const el = document.getElementById("progressText");
+                        if (el) {
+                            el.textContent = `Pages ${job.pages_done} / ${job.pages_total}` +
+                                (job.current_page ? ` (now on page ${job.current_page})` : "");
+                        }
+                    }
+                );
+
+                // 5. Fetch results
+                btn.textContent = "📥 Loading results...";
+                const result = await window.fetchResult(documentId, session);
+                window.renderPreviewBlocks(result.pages);
                 showToast("✅ Extraction complete!", "success");
-
-                btn.textContent = "🚀 Process Document";
-                btn.disabled = false;
 
             } catch (err) {
                 showToast("Processing failed: " + err.message, "error");
-                btn.textContent = "🚀 Process Document";
-                btn.disabled = false;
+                preview.innerHTML =
+                    `<div class="empty-state"><div class="icon">❌</div><p>${escapeHtml(err.message)}</p></div>`;
             }
+
+            btn.textContent = "🚀 Process Document";
+            btn.disabled = false;
+        }
+
+        function escapeHtml(s) {
+            return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         }
 
         // ============================================================
