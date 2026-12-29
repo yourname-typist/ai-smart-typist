@@ -144,7 +144,7 @@
         let modeIsPdf = false;
         let activeDocumentId = null;
 
-        // ============ Profile ============
+        // ============ Profile (with plan-aware usage display) ============
         async function loadProfile(session) {
             try {
                 const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/me", {
@@ -155,8 +155,25 @@
 
                 document.getElementById("statName").textContent = data.user.full_name || "—";
                 document.getElementById("statPlan").textContent = (data.plan || "free").toUpperCase();
-                document.getElementById("statPages").textContent =
-                    data.pages_used_this_month + " / " + data.pages_limit;
+
+                // Plan-aware usage display:
+                // - Pro/Business (active)  → pages_used_this_month / pages_limit
+                // - Free OR expired        → lifetime_free_pages_used / pages_limit
+                const plan = (data.plan || "free").toLowerCase();
+                const expires = data.subscription_expires_at;
+                const isExpired = expires ? new Date(expires) < new Date() : false;
+                const isActivePaid = (plan === "pro" || plan === "business") && !isExpired;
+
+                if (isActivePaid) {
+                    document.getElementById("statPages").textContent =
+                        data.pages_used_this_month + " / " + data.pages_limit;
+                } else {
+                    const usedLifetime = data.lifetime_free_pages_used || 0;
+                    const freeLimit = data.pages_limit || 100;
+                    document.getElementById("statPages").textContent =
+                        usedLifetime + " / " + freeLimit;
+                }
+
                 document.getElementById("statExpiry").textContent =
                     data.subscription_expires_at
                         ? new Date(data.subscription_expires_at).toLocaleDateString()
@@ -425,6 +442,12 @@
                 window.renderPreviewBlocks(result.pages);
                 showToast("✅ Extraction complete!", "success");
 
+                // Refresh usage stats after processing
+                try {
+                    const sessionNow = await getCurrentSession();
+                    if (sessionNow) await loadProfile(sessionNow);
+                } catch (_) {}
+
                 selectedFiles = [];
                 modeIsPdf = false;
                 renderPagesList();
@@ -432,6 +455,12 @@
             } catch (err) {
                 showToast("Processing failed: " + err.message, "error");
                 preview.innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>${escapeHtml(err.message)}</p></div>`;
+
+                // Even on error (e.g., 402 limit), refresh usage display
+                try {
+                    const sessionNow = await getCurrentSession();
+                    if (sessionNow) await loadProfile(sessionNow);
+                } catch (_) {}
             }
 
             btn.textContent = "🚀 Process All Pages";
