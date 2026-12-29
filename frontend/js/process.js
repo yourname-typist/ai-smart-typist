@@ -1,5 +1,5 @@
 // ============================================================
-// Process helper — Phase 11c + 12a + 12b.2 + 12b.3.1 + 12b.3.2
+// Process helper — Phase 14 (HTML-based extraction)
 // ============================================================
 
 window.processUploadedDocument = async function (documentId, mode, language, session) {
@@ -61,9 +61,7 @@ window.fetchResult = async function (documentId, session) {
 };
 
 // ============================================================
-// Render structured blocks page-wise (with tabs + copy bar)
-// + data-block-index attributes for inline edit
-// + show/hide edit toolbar
+// Render HTML pages with tabs + copy bar
 // ============================================================
 
 window.renderPreviewBlocks = function (pages) {
@@ -81,7 +79,7 @@ window.renderPreviewBlocks = function (pages) {
         return;
     }
 
-    // Show edit toolbar now that pages are present
+    // Show toolbar if exists
     if (toolbar) toolbar.style.display = "flex";
 
     // ===== Copy bar =====
@@ -110,64 +108,18 @@ window.renderPreviewBlocks = function (pages) {
         tabsHtml += `</div>`;
     }
 
+    // ===== Page content =====
     let pagesHtml = "";
     for (const page of pages) {
         const hidden = page.page_number === 1 ? "" : "display:none;";
-        let content = "";
+        const html = page.html || "";
 
-        if (!page.blocks || page.blocks.length === 0) {
-            content = `<p style="color:#94a3b8;">(empty page)</p>`;
-        } else {
-            for (let bIdx = 0; bIdx < page.blocks.length; bIdx++) {
-                const block = page.blocks[bIdx];
-                const align = block.alignment || "left";
-                const alignStyle = `text-align:${align};`;
+        // Sanitize a tiny bit — strip <script> if any (safety)
+        const safeHtml = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "");
 
-                // Common data-* attributes for edit
-                const blockAttrs = `
-                    data-block-index="${bIdx}"
-                    data-block-type="${escapeHtml(block.type || 'paragraph')}"
-                    data-block-align="${escapeHtml(align)}"
-                    ${block.level ? `data-block-level="${block.level}"` : ''}
-                    ${block.list_style ? `data-list-style="${escapeHtml(block.list_style)}"` : ''}
-                `;
-
-                if (block.type === "heading") {
-                    const level = block.level || 2;
-                    const size = level === 1 ? "1.5rem" : level === 2 ? "1.2rem" : "1.05rem";
-                    const weight = level === 1 ? "700" : "600";
-                    const runsHtml = renderRuns(block.runs || []);
-                    content += `<h${Math.min(level, 6)} ${blockAttrs} style="font-size:${size}; font-weight:${weight}; margin:0.6rem 0 0.4rem; ${alignStyle}">${runsHtml}</h${Math.min(level, 6)}>`;
-
-                } else if (block.type === "list" || block.type === "list_item") {
-                    const items = block.items || [];
-                    const style = block.list_style || "unordered";
-                    const tag = style === "ordered" ? "ol" : "ul";
-                    let listHtml = `<${tag} ${blockAttrs} style="margin:0.3rem 0 0.6rem 1.6rem; ${alignStyle}">`;
-                    for (const item of items) {
-                        listHtml += `<li style="margin:0.15rem 0;">${highlightUncertain(escapeHtml(item))}</li>`;
-                    }
-                    listHtml += `</${tag}>`;
-                    content += listHtml;
-
-                } else if (block.type === "table") {
-                    const rows = block.rows || [];
-                    content += `<table ${blockAttrs} style="border-collapse:collapse; width:100%; margin:0.5rem 0;">`;
-                    for (const row of rows) {
-                        content += "<tr>";
-                        for (const cell of row) {
-                            content += `<td style="border:1px solid #cbd5e1; padding:6px;">${highlightUncertain(escapeHtml(cell))}</td>`;
-                        }
-                        content += "</tr>";
-                    }
-                    content += `</table>`;
-
-                } else {
-                    const runsHtml = renderRuns(block.runs || []);
-                    content += `<p ${blockAttrs} style="margin:0.4rem 0; line-height:1.55; ${alignStyle}">${runsHtml}</p>`;
-                }
-            }
-        }
+        const content = safeHtml
+            ? `<div class="html-content">${safeHtml}</div>`
+            : `<p style="color:#94a3b8;">(empty page)</p>`;
 
         pagesHtml += `<div class="page-content" id="page-${page.page_number}" style="${hidden}">${content}</div>`;
     }
@@ -178,28 +130,7 @@ window.renderPreviewBlocks = function (pages) {
         const firstTab = area.querySelector(".page-tab");
         if (firstTab) firstTab.classList.add("active");
     }
-
-    // If edit mode is ON, re-enable contenteditable on the newly rendered blocks
-    if (window.__editMode) {
-        setTimeout(() => {
-            document.querySelectorAll("#previewArea .page-content [data-block-index]").forEach(el => {
-                el.setAttribute("contenteditable", "true");
-                el.classList.add("editing");
-            });
-        }, 50);
-    }
 };
-
-function renderRuns(runs) {
-    return (runs || []).map(r => {
-        let t = escapeHtml(r.text || "");
-        t = highlightUncertain(t);
-        if (r.bold) t = `<strong>${t}</strong>`;
-        if (r.italic) t = `<em>${t}</em>`;
-        if (r.underline) t = `<u>${t}</u>`;
-        return t;
-    }).join("");
-}
 
 window.showPage = function (pageNumber) {
     window.__currentPageNumber = pageNumber;
@@ -210,17 +141,6 @@ window.showPage = function (pageNumber) {
     const tab = document.querySelector(`.page-tab[data-page="${pageNumber}"]`);
     if (tab) tab.classList.add("active");
 };
-
-function escapeHtml(s) {
-    return (s || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-}
-
-function highlightUncertain(s) {
-    return s.replace(/\[\?(.+?)\?\]/g, '<mark style="background:#fef08a;">$1</mark>');
-}
 
 // ============================================================
 // Phase 12a — Live Sync helpers
@@ -300,9 +220,60 @@ window.renderSessionsList = function (docs, activeDocId) {
     listDiv.innerHTML = html;
 };
 
+function escapeHtml(s) {
+    return (s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
 // ============================================================
-// Phase 12b.2 — Copy helpers
+// Phase 12b.2 — Copy helpers (rich HTML copy)
 // ============================================================
+
+window.copyHtmlToClipboard = async function (html) {
+    if (!html) return false;
+
+    // Try modern Clipboard API with HTML
+    try {
+        if (navigator.clipboard && window.ClipboardItem && window.isSecureContext) {
+            const plainText = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+            const blobHtml = new Blob([html], { type: "text/html" });
+            const blobText = new Blob([plainText], { type: "text/plain" });
+            const item = new ClipboardItem({
+                "text/html": blobHtml,
+                "text/plain": blobText
+            });
+            await navigator.clipboard.write([item]);
+            return true;
+        }
+    } catch (e) {
+        // fall through to fallback
+    }
+
+    // Fallback: use a temporary contenteditable div + execCommand("copy")
+    try {
+        const container = document.createElement("div");
+        container.contentEditable = "true";
+        container.style.position = "fixed";
+        container.style.left = "-9999px";
+        container.style.top = "0";
+        container.innerHTML = html;
+        document.body.appendChild(container);
+
+        const range = document.createRange();
+        range.selectNodeContents(container);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+
+        const ok = document.execCommand("copy");
+        document.body.removeChild(container);
+        return ok;
+    } catch (e) {
+        return false;
+    }
+};
 
 window.copyTextToClipboard = async function (text) {
     if (!text) return false;
@@ -334,10 +305,14 @@ window.copyCurrentPage = async function () {
         if (typeof showToast === "function") showToast("No page data to copy", "error");
         return;
     }
-    const text = page.plain_text || "";
-    const ok = await window.copyTextToClipboard(text);
+    const html = page.html || "";
+    if (!html) {
+        if (typeof showToast === "function") showToast("No HTML content to copy", "error");
+        return;
+    }
+    const ok = await window.copyHtmlToClipboard(html);
     if (typeof showToast === "function") {
-        if (ok) showToast(`Page ${activePageNum} copied!`, "success");
+        if (ok) showToast(`Page ${activePageNum} copied! Paste in MS Word for formatted text.`, "success");
         else showToast("Copy failed", "error");
     }
 };
@@ -353,174 +328,14 @@ window.copyAllPages = async function () {
     for (let i = 0; i < pages.length; i++) {
         const p = pages[i];
         if (pages.length > 1) {
-            combined += `\n===== Page ${p.page_number} =====\n\n`;
+            combined += `<p style="text-align:center; font-weight:bold; page-break-before: ${i > 0 ? 'always' : 'auto'};">— Page ${p.page_number} —</p>`;
         }
-        combined += (p.plain_text || "") + "\n";
+        combined += (p.html || "") + "\n";
     }
-    combined = combined.trim();
 
-    const ok = await window.copyTextToClipboard(combined);
+    const ok = await window.copyHtmlToClipboard(combined);
     if (typeof showToast === "function") {
-        if (ok) showToast(`All ${pages.length} page(s) copied!`, "success");
+        if (ok) showToast(`All ${pages.length} page(s) copied! Paste in MS Word for formatted text.`, "success");
         else showToast("Copy failed", "error");
-    }
-};
-
-// ============================================================
-// Phase 12b.3.1 — Inline Edit Mode + Save
-// ============================================================
-
-window.__editMode = false;
-window.__currentDocumentId = null;
-
-window.toggleEditMode = function () {
-    const pages = window.__currentPagesData || [];
-    if (!pages || pages.length === 0) {
-        if (typeof showToast === "function") showToast("Nothing to edit", "error");
-        return;
-    }
-
-    window.__editMode = !window.__editMode;
-    const area = document.getElementById("previewArea");
-    if (!area) return;
-
-    const editables = area.querySelectorAll(".page-content [data-block-index]");
-
-    if (window.__editMode) {
-        editables.forEach(el => {
-            el.setAttribute("contenteditable", "true");
-            el.classList.add("editing");
-        });
-        if (typeof showToast === "function") showToast("✏️ Edit mode ON — click any text to edit", "info");
-    } else {
-        editables.forEach(el => {
-            el.setAttribute("contenteditable", "false");
-            el.classList.remove("editing");
-        });
-        if (typeof showToast === "function") showToast("Edit mode OFF", "info");
-    }
-
-    const btnEdit = document.getElementById("btnEditMode");
-    if (btnEdit) {
-        btnEdit.textContent = window.__editMode ? "✏️ Exit Edit" : "✏️ Edit Mode";
-        btnEdit.classList.toggle("active", window.__editMode);
-    }
-    const btnSave = document.getElementById("btnSaveEdit");
-    if (btnSave) {
-        btnSave.style.display = window.__editMode ? "inline-block" : "none";
-    }
-};
-
-window.saveEditedPage = async function () {
-    if (!window.__editMode) {
-        if (typeof showToast === "function") showToast("Enable Edit mode first", "error");
-        return;
-    }
-
-    const docId = window.__currentDocumentId || window.activeDocumentId;
-    if (!docId) {
-        if (typeof showToast === "function") showToast("No active document to save", "error");
-        return;
-    }
-
-    const session = await getCurrentSession();
-    if (!session) {
-        if (typeof showToast === "function") showToast("Session expired", "error");
-        return;
-    }
-
-    const activePageNum = window.__currentPageNumber || 1;
-    const pageContentEl = document.getElementById("page-" + activePageNum);
-    if (!pageContentEl) {
-        if (typeof showToast === "function") showToast("Page not found", "error");
-        return;
-    }
-
-    const editedBlocks = [];
-    const blockEls = pageContentEl.querySelectorAll("[data-block-index]");
-
-    blockEls.forEach(el => {
-        const blockType = el.getAttribute("data-block-type");
-        const alignAttr = el.getAttribute("data-block-align") || "left";
-        const listStyle = el.getAttribute("data-list-style") || null;
-
-        if (blockType === "heading") {
-            const level = parseInt(el.getAttribute("data-block-level") || "2", 10);
-            editedBlocks.push({
-                type: "heading",
-                level: level,
-                alignment: alignAttr,
-                runs: [{ text: el.innerText.trim(), bold: true, italic: false, underline: false }]
-            });
-        } else if (blockType === "list") {
-            const items = Array.from(el.querySelectorAll("li")).map(li => li.innerText.trim());
-            editedBlocks.push({
-                type: "list",
-                alignment: alignAttr,
-                list_style: listStyle || "unordered",
-                items: items
-            });
-        } else if (blockType === "table") {
-            const rows = Array.from(el.querySelectorAll("tr")).map(tr =>
-                Array.from(tr.querySelectorAll("td")).map(td => td.innerText.trim())
-            );
-            editedBlocks.push({
-                type: "table",
-                alignment: alignAttr,
-                rows: rows
-            });
-        } else {
-            editedBlocks.push({
-                type: "paragraph",
-                alignment: alignAttr,
-                runs: [{ text: el.innerText.trim(), bold: false, italic: false, underline: false }]
-            });
-        }
-    });
-
-    const plainText = editedBlocks.map(b => {
-        if (b.type === "list") return (b.items || []).join("\n");
-        if (b.type === "table") return (b.rows || []).map(r => r.join(" | ")).join("\n");
-        if (b.runs) return b.runs.map(r => r.text).join("");
-        return "";
-    }).join("\n");
-
-    try {
-        const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/result/" + docId + "/page/" + activePageNum, {
-            method: "PATCH",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + session.access_token
-            },
-            body: JSON.stringify({
-                blocks: editedBlocks,
-                plain_text: plainText,
-                uncertain_words: []
-            })
-        });
-
-        if (!resp.ok) {
-            let detail = "Save failed";
-            try { const err = await resp.json(); detail = err.detail || detail; } catch (_) {}
-            throw new Error(detail);
-        }
-
-        if (typeof showToast === "function") showToast(`💾 Page ${activePageNum} saved!`, "success");
-
-        const result = await window.fetchResult(docId, session);
-        window.renderPreviewBlocks(result.pages);
-
-        // Re-enable edit mode after re-render
-        if (window.__editMode) {
-            setTimeout(() => {
-                document.querySelectorAll("#previewArea .page-content [data-block-index]").forEach(el => {
-                    el.setAttribute("contenteditable", "true");
-                    el.classList.add("editing");
-                });
-            }, 100);
-        }
-
-    } catch (err) {
-        if (typeof showToast === "function") showToast("Save failed: " + err.message, "error");
     }
 };
