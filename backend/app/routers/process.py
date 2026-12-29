@@ -392,3 +392,76 @@ async def delete_all_documents(user=Depends(get_current_user)):
         pass
 
     return {"deleted": len(docs), "status": "ok"}
+
+
+class PageEditRequest(BaseModel):
+    blocks: list
+    plain_text: str
+    uncertain_words: list = []
+
+
+@router.patch("/api/result/{document_id}/page/{page_number}")
+async def update_page_result(
+    document_id: str,
+    page_number: int,
+    body: PageEditRequest,
+    user=Depends(get_current_user),
+):
+    """
+    Update an OCR page result (user made manual edits in preview).
+    Saves updated blocks, plain_text, uncertain_words.
+    """
+    user_id = user.get("id")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Invalid user")
+
+    supabase = get_supabase()
+
+    # Verify document ownership
+    try:
+        doc = (
+            supabase.table("documents")
+            .select("id")
+            .eq("id", document_id)
+            .eq("user_id", user_id)
+            .single()
+            .execute()
+        ).data
+    except Exception:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    # Verify page exists
+    try:
+        existing = (
+            supabase.table("ocr_pages")
+            .select("id, raw_json")
+            .eq("document_id", document_id)
+            .eq("page_number", page_number)
+            .single()
+            .execute()
+        ).data
+    except Exception:
+        raise HTTPException(status_code=404, detail="Page not found")
+
+    # Update raw_json (keep language_detected and other fields)
+    old_raw = existing.get("raw_json") or {}
+    new_raw = dict(old_raw)
+    new_raw["blocks"] = body.blocks
+    new_raw["plain_text"] = body.plain_text
+    new_raw["uncertain_words"] = body.uncertain_words
+    new_raw["edited_by_user"] = True
+
+    try:
+        supabase.table("ocr_pages").update({
+            "raw_json": new_raw,
+            "plain_text": body.plain_text,
+            "uncertain_spans": body.uncertain_words,
+        }).eq("document_id", document_id).eq("page_number", page_number).execute()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not save edit: {str(e)}")
+
+    return {
+        "document_id": document_id,
+        "page_number": page_number,
+        "status": "saved",
+    }
