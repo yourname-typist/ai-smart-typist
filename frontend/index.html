@@ -3,32 +3,159 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>AI Smart Typist — Coming Soon</title>
+<title>AI Smart Typist — Scan Anything. Extract Everything.</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #f8fafc, #e0f2fe); color: #1e293b; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; text-align: center; }
-.card { background: #fff; border-radius: 20px; padding: 3rem 2.5rem; box-shadow: 0 10px 40px rgba(10,61,98,.12); max-width: 560px; width: 100%; }
-.badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 6px 14px; border-radius: 999px; font-size: .8rem; font-weight: 600; text-transform: uppercase; margin-bottom: 1.25rem; }
-h1 { color: #0a3d62; font-size: 2rem; margin-bottom: .75rem; }
-.tagline { color: #475569; font-size: 1.05rem; line-height: 1.5; margin-bottom: 1.5rem; }
-.status { font-size: .85rem; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 1.25rem; margin-top: 1.5rem; }
-.btn-row { margin-top: 1.5rem; display: flex; gap: 10px; justify-content: center; }
-.btn { padding: 10px 22px; border-radius: 8px; text-decoration: none; font-weight: 600; color: #fff; display: inline-block; }
+body {
+    font-family: 'Segoe UI', -apple-system, Tahoma, sans-serif;
+    background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%);
+    color: #1e293b;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 1rem;
+    text-align: center;
+}
+.card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 3rem 2.5rem;
+    box-shadow: 0 10px 40px rgba(10, 61, 98, 0.12);
+    max-width: 560px;
+    width: 100%;
+}
+.badge {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1e40af;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 1.25rem;
+}
+h1 {
+    color: #0a3d62;
+    font-size: 2rem;
+    margin-bottom: 0.75rem;
+}
+.tagline {
+    color: #475569;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    margin-bottom: 1.5rem;
+}
+.features {
+    text-align: left;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 1.5rem;
+}
+.features p {
+    color: #475569;
+    font-size: 0.9rem;
+    margin: 6px 0;
+    line-height: 1.4;
+}
+.features strong { color: #0a3d62; }
+.btn-row {
+    margin-top: 1.5rem;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.btn {
+    padding: 12px 24px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    color: #fff;
+    display: inline-block;
+    transition: transform 0.15s, box-shadow 0.2s;
+}
+.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+}
 .btn-login { background: #0a3d62; }
 .btn-signup { background: #2563eb; }
+.btn-pricing { background: #16a34a; }
+.status {
+    font-size: 0.85rem;
+    color: #64748b;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 1.25rem;
+    margin-top: 1.5rem;
+}
+footer {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 0.82rem;
+    color: #64748b;
+    padding: 16px;
+    width: 100%;
+    max-width: 560px;
+}
+footer a {
+    color: #2563eb;
+    text-decoration: none;
+    margin: 0 6px;
+    font-weight: 500;
+}
+footer a:hover {
+    text-decoration: underline;
+}
+footer p {
+    margin: 4px 0;
+}
+@media (max-width: 500px) {
+    .card { padding: 2rem 1.5rem; }
+    h1 { font-size: 1.6rem; }
+    .tagline { font-size: 0.95rem; }
+    .btn-row { flex-direction: column; }
+    .btn { width: 100%; }
+}
 </style>
 </head>
 <body>
-<div class="card">
-<span class="badge">🚀 Under Construction</span>
-<h1>AI Smart Typist</h1>
-<p class="tagline">Scan Anything. Extract Everything. Type Without Repeating.</p>
-<p class="status">Deployment pipeline is live. Building features...</p>
 
-<div class="btn-row">
-    <a href="login.html" class="btn btn-login">Login</a>
-    <a href="signup.html" class="btn btn-signup">Sign Up</a>
+<div class="card">
+    <span class="badge">✨ Now Live</span>
+    <h1>AI Smart Typist</h1>
+    <p class="tagline">Scan Anything. Extract Everything. Type Without Repeating.</p>
+
+    <div class="features">
+        <p><strong>✅ AI OCR</strong> — English & Hindi, printed & handwritten</p>
+        <p><strong>📐 Exact Replica + A4</strong> — Preserves tables, headings, alignment</p>
+        <p><strong>📱 Mobile + PC Live Sync</strong> — Capture on phone, edit on desktop</p>
+        <p><strong>📄 DOCX Download</strong> — Editable Word files in one click</p>
+        <p><strong>⚖️ Legal Documents</strong> — Petitions, affidavits, court orders</p>
+    </div>
+
+    <div class="btn-row">
+        <a href="login.html" class="btn btn-login">Login</a>
+        <a href="signup.html" class="btn btn-signup">Sign Up</a>
+        <a href="pricing.html" class="btn btn-pricing">Pricing</a>
+    </div>
+
+    <p class="status">Free plan: 100 pages lifetime • Pro ₹299/month • Business ₹999/month</p>
 </div>
-</div>
+
+<footer>
+    <p>© 2026 AI Smart Typist. All rights reserved.</p>
+    <p>
+        <a href="terms.html">Terms & Conditions</a> ·
+        <a href="privacy.html">Privacy Policy</a> ·
+        <a href="refund.html">Refund Policy</a> ·
+        <a href="pricing.html">Pricing</a>
+    </p>
+</footer>
+
 </body>
 </html>
