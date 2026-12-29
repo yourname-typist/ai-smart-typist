@@ -11,6 +11,7 @@
     <header class="navbar">
         <div class="brand">AI <span>Smart</span> Typist</div>
         <div class="user-area">
+            <a href="pricing.html" class="btn-upgrade-nav" style="background:#16a34a; color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-size:0.85rem; font-weight:600;">💎 Upgrade</a>
             <span class="user-email" id="userEmail">...</span>
             <button class="btn-logout" onclick="signOutUser()">Logout</button>
         </div>
@@ -36,6 +37,15 @@
                 <div class="value" id="statName" style="font-size:1.05rem;">—</div>
             </div>
         </section>
+
+        <!-- Upgrade banner (shown only for free plan users) -->
+        <div id="upgradeBanner" style="display:none; background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #fbbf24; border-radius: 12px; padding: 14px 20px; margin-bottom: 20px; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div>
+                <b style="color: #92400e;">🎁 You're on Free plan</b>
+                <p style="color: #78350f; font-size: 0.85rem; margin-top: 2px;">Upgrade to Pro for 300 pages/month, priority processing, and more.</p>
+            </div>
+            <a href="pricing.html" style="background: #0a3d62; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem;">💎 Upgrade Now</a>
+        </div>
 
         <section class="sessions-layout">
 
@@ -157,7 +167,7 @@
         let modeIsPdf = false;
         let activeDocumentId = null;
 
-        // ============ Profile (with plan-aware usage display + referral stats) ============
+        // ============ Profile ============
         async function loadProfile(session) {
             try {
                 const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/me", {
@@ -190,6 +200,14 @@
                     data.subscription_expires_at
                         ? new Date(data.subscription_expires_at).toLocaleDateString()
                         : "—";
+
+                // Show upgrade banner for free users
+                try {
+                    const banner = document.getElementById("upgradeBanner");
+                    if (banner) {
+                        banner.style.display = (plan === "free" || isExpired) ? "flex" : "none";
+                    }
+                } catch (_) {}
 
                 // Update Refer & Earn card
                 try {
@@ -489,7 +507,6 @@
                 showToast("Processing failed: " + err.message, "error");
                 preview.innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>${escapeHtml(err.message)}</p></div>`;
 
-                // Even on error (e.g., 402 limit), refresh usage display
                 try {
                     const sessionNow = await getCurrentSession();
                     if (sessionNow) await loadProfile(sessionNow);
@@ -521,7 +538,6 @@
                     else showToast("Copy failed", "error");
                 });
             } else {
-                // Fallback
                 try {
                     navigator.clipboard.writeText(code);
                     showToast("Referral code copied!", "success");
