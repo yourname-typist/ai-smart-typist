@@ -347,3 +347,177 @@ window.copyAllPages = async function () {
         else showToast("Copy failed", "error");
     }
 };
+// ============================================================
+// Phase 12b.3 — Inline Edit Mode + Save
+// ============================================================
+
+window.__editMode = false;
+window.__currentDocumentId = null;
+
+/**
+ * Enable/disable edit mode on the preview area.
+ * When ON: every block becomes contenteditable.
+ * When OFF: back to read-only.
+ */
+window.toggleEditMode = function () {
+    const pages = window.__currentPagesData || [];
+    if (!pages || pages.length === 0) {
+        if (typeof showToast === "function") showToast("Nothing to edit", "error");
+        return;
+    }
+
+    window.__editMode = !window.__editMode;
+    const area = document.getElementById("previewArea");
+    if (!area) return;
+
+    const editables = area.querySelectorAll(".page-content [data-block-index]");
+
+    if (window.__editMode) {
+        editables.forEach(el => {
+            el.setAttribute("contenteditable", "true");
+            el.classList.add("editing");
+        });
+        if (typeof showToast === "function") showToast("✏️ Edit mode ON — click any text to edit", "info");
+    } else {
+        editables.forEach(el => {
+            el.setAttribute("contenteditable", "false");
+            el.classList.remove("editing");
+        });
+        if (typeof showToast === "function") showToast("Edit mode OFF", "info");
+    }
+
+    // Update button labels
+    const btnEdit = document.getElementById("btnEditMode");
+    if (btnEdit) {
+        btnEdit.textContent = window.__editMode ? "✏️ Exit Edit" : "✏️ Edit Mode";
+        btnEdit.classList.toggle("active", window.__editMode);
+    }
+    const btnSave = document.getElementById("btnSaveEdit");
+    if (btnSave) {
+        btnSave.style.display = window.__editMode ? "inline-block" : "none";
+    }
+};
+
+/**
+ * Collect edited text from all contenteditable blocks on the current page
+ * and save via PATCH /api/result/{document_id}/page/{page_number}.
+ */
+window.saveEditedPage = async function () {
+    if (!window.__editMode) {
+        if (typeof showToast === "function") showToast("Enable Edit mode first", "error");
+        return;
+    }
+
+    const docId = window.__currentDocumentId || window.activeDocumentId;
+    if (!docId) {
+        if (typeof showToast === "function") showToast("No active document to save", "error");
+        return;
+    }
+
+    const session = await getCurrentSession();
+    if (!session) {
+        if (typeof showToast === "function") showToast("Session expired", "error");
+        return;
+    }
+
+    const activePageNum = window.__currentPageNumber || 1;
+    const pageContentEl = document.getElementById("page-" + activePageNum);
+    if (!pageContentEl) {
+        if (typeof showToast === "function") showToast("Page not found", "error");
+        return;
+    }
+
+    // Collect edited text from each block
+    const editedBlocks = [];
+    const blockEls = pageContentEl.querySelectorAll("[data-block-index]");
+
+    blockEls.forEach(el => {
+        const idx = parseInt(el.getAttribute("data-block-index"), 10);
+        const blockType = el.getAttribute("data-block-type");
+        const alignAttr = el.getAttribute("data-block-align") || "left";
+        const listStyle = el.getAttribute("data-list-style") || null;
+
+        if (blockType === "heading") {
+            const level = parseInt(el.getAttribute("data-block-level") || "2", 10);
+            editedBlocks.push({
+                type: "heading",
+                level: level,
+                alignment: alignAttr,
+                runs: [{ text: el.innerText.trim(), bold: true, italic: false, underline: false }]
+            });
+        } else if (blockType === "list") {
+            const items = Array.from(el.querySelectorAll("li")).map(li => li.innerText.trim());
+            editedBlocks.push({
+                type: "list",
+                alignment: alignAttr,
+                list_style: listStyle || "unordered",
+                items: items
+            });
+        } else if (blockType === "table") {
+            const rows = Array.from(el.querySelectorAll("tr")).map(tr =>
+                Array.from(tr.querySelectorAll("td")).map(td => td.innerText.trim())
+            );
+            editedBlocks.push({
+                type: "table",
+                alignment: alignAttr,
+                rows: rows
+            });
+        } else {
+            // paragraph
+            editedBlocks.push({
+                type: "paragraph",
+                alignment: alignAttr,
+                runs: [{ text: el.innerText.trim(), bold: false, italic: false, underline: false }]
+            });
+        }
+    });
+
+    // Build plain_text from edited blocks
+    const plainText = editedBlocks.map(b => {
+        if (b.type === "list") return (b.items || []).join("\n");
+        if (b.type === "table") return (b.rows || []).map(r => r.join(" | ")).join("\n");
+        if (b.runs) return b.runs.map(r => r.text).join("");
+        return "";
+    }).join("\n");
+
+    // Save via PATCH
+    try {
+        const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/result/" + docId + "/page/" + activePageNum, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + session.access_token
+            },
+            body: JSON.stringify({
+                blocks: editedBlocks,
+                plain_text: plainText,
+                uncertain_words: []
+            })
+        });
+
+        if (!resp.ok) {
+            let detail = "Save failed";
+            try { const err = await resp.json(); detail = err.detail || detail; } catch (_) {}
+            throw new Error(detail);
+        }
+
+        if (typeof showToast === "function") showToast(`💾 Page ${activePageNum} saved!`, "success");
+
+        // Refresh result from backend (merge edited blocks back)
+        const result = await window.fetchResult(docId, session);
+        window.renderPreviewBlocks(result.pages);
+
+        // Re-enable edit mode after re-render
+        if (window.__editMode) {
+            setTimeout(() => {
+                document.querySelectorAll("#previewArea .page-content [data-block-index]").forEach(el => {
+                    el.setAttribute("contenteditable", "true");
+                    el.classList.add("editing");
+                });
+            }, 100);
+        }
+
+    } catch (err) {
+        if (typeof showToast === "function") showToast("Save failed: " + err.message, "error");
+    }
+};
