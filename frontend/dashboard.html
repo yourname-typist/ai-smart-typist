@@ -119,6 +119,7 @@
                     <div class="preview-toolbar" id="previewToolbar" style="display:none;">
                         <button class="btn-edit-mode" id="btnEditMode" onclick="toggleEditMode()">✏️ Edit Mode</button>
                         <button class="btn-save-edit" id="btnSaveEdit" onclick="saveEditedPage()" style="display:none;">💾 Save Changes</button>
+                        <button class="btn-download-docx" id="btnDownloadDocx" onclick="downloadDocx('a4')">💾 Download DOCX</button>
                     </div>
                     <div class="empty-state" id="previewArea">
                         <div class="icon">📑</div>
@@ -137,6 +138,7 @@
     <script src="js/ui.js"></script>
     <script src="js/upload.js"></script>
     <script src="js/process.js"></script>
+    <script src="js/export.js"></script>
     <script>
         let selectedFiles = [];
         let currentMode = "replica";
@@ -295,7 +297,6 @@
             window.__currentDocumentId = null;
             renderPagesList();
 
-            // Hide edit toolbar when no session active
             const tb = document.getElementById("previewToolbar");
             if (tb) tb.style.display = "none";
             const btnSave = document.getElementById("btnSaveEdit");
