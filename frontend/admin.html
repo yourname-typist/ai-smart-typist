@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Panel — AI Smart Typist</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', -apple-system, Tahoma, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+        .navbar {
+            background: #0a3d62;
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(10, 61, 98, 0.2);
+        }
+        .navbar .brand { font-size: 1.25rem; font-weight: 700; }
+        .navbar .brand span { color: #7dd3fc; }
+        .navbar .user-area {
+            display: flex; align-items: center; gap: 12px; font-size: 0.9rem;
+        }
+        .navbar .btn-logout {
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            text-decoration: none;
+        }
+        .admin-badge {
+            background: #dc2626;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-left: 6px;
+        }
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .admin-header { margin-bottom: 24px; }
+        .admin-header h1 {
+            color: #0a3d62;
+            font-size: 1.8rem;
+            margin-bottom: 6px;
+        }
+        .admin-header p { color: #64748b; font-size: 0.9rem; }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+            flex-wrap: wrap;
+        }
+        .tab {
+            background: none;
+            border: none;
+            padding: 10px 16px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+        .tab.active {
+            color: #0a3d62;
+            border-bottom-color: #2563eb;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 2px 8px rgba(10, 61, 98, 0.06);
+            border-left: 4px solid #2563eb;
+        }
+        .stat-card .label {
+            font-size: 0.78rem;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 6px;
+        }
+        .stat-card .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #0a3d62;
+        }
+        .stat-card.revenue { border-left-color: #10b981; }
+        .stat-card.users { border-left-color: #f59e0b; }
+        .stat-card.docs { border-left-color: #8b5cf6; }
+        .stat-card.pages { border-left-color: #ec4899; }
+
+        .panel {
+            background: #fff;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 2px 12px rgba(10, 61, 98, 0.07);
+            margin-bottom: 20px;
+        }
+        .panel h2 {
+            color: #0a3d62;
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .data-table th {
+            background: #f8fafc;
+            padding: 10px 12px;
+            text-align: left;
+            color: #0a3d62;
+            font-weight: 600;
+            border-bottom: 2px solid #e2e8f0;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .data-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .data-table tr:hover { background: #f8fafc; }
+
+        .btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            transition: all 0.15s;
+        }
+        .btn-primary { background: #2563eb; color: #fff; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-success { background: #16a34a; color: #fff; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger { background: #dc2626; color: #fff; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-warning { background: #f59e0b; color: #fff; }
+        .btn-warning:hover { background: #d97706; }
+        .btn-sm { padding: 4px 8px; font-size: 0.75rem; }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge.free { background: #e0e7ff; color: #3730a3; }
+        .badge.pro { background: #fef3c7; color: #92400e; }
+        .badge.business { background: #dcfce7; color: #166534; }
+        .badge.paid { background: #dcfce7; color: #166534; }
+        .badge.created { background: #e0e7ff; color: #3730a3; }
+        .badge.failed { background: #fee2e2; color: #991b1b; }
+
+        .toast-container {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            padding: 12px 18px;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.9rem;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            animation: slideIn 0.3s ease;
+        }
+        .toast.success { background: #16a34a; }
+        .toast.error { background: #dc2626; }
+        .toast.info { background: #2563eb; }
+        @keyframes slideIn {
+            from { transform: translateX(120%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .guide-card {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 14px;
+            border-left: 4px solid #2563eb;
+        }
+        .guide-card h3 {
+            color: #0a3d62;
+            font-size: 1rem;
+            margin-bottom: 6px;
+        }
+        .guide-card .limits {
+            font-size: 0.85rem;
+            color: #475569;
+            margin-bottom: 10px;
+        }
+        .guide-card .steps {
+            background: #fff;
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 0.82rem;
+            color: #475569;
+            line-height: 1.6;
+        }
+        .guide-card .steps ol { padding-left: 18px; }
+        .guide-card .steps ul { padding-left: 18px; }
+
+        @media (max-width: 768px) {
+            .main-container { padding: 14px; }
+            .data-table { font-size: 0.78rem; }
+            .data-table th, .data-table td { padding: 6px 8px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="brand">AI <span>Smart</span> Typist <span class="admin-badge">ADMIN</span></div>
+        <div class="user-area">
+            <span id="userEmail">...</span>
+            <a href="dashboard.html" class="btn-logout">← Dashboard</a>
+            <button class="btn-logout" onclick="signOutUser()">Logout</button>
+        </div>
+    </header>
+
+    <main class="main-container">
+
+        <div class="admin-header">
+            <h1>🔐 Admin Panel</h1>
+            <p>Manage plans, users, payments, and system health.</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('dashboard', this)">📊 Dashboard</button>
+            <button class="tab" onclick="switchTab('plans', this)">💎 Plans</button>
+            <button class="tab" onclick="switchTab('users', this)">👥 Users</button>
+            <button class="tab" onclick="switchTab('payments', this)">💳 Payments</button>
+            <button class="tab" onclick="switchTab('guide', this)">🔧 System & Upgrade Guide</button>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div class="tab-content active" id="tab-dashboard">
+            <div class="stats-grid" id="statsGrid">
+                <div style="text-align:center; padding:40px; color:#94a3b8;">Loading stats...</div>
+            </div>
+            <div class="panel">
+                <h2>⚡ Quick Actions</h2>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="refreshAll()">🔄 Refresh All Data</button>
+                    <button class="btn btn-warning" onclick="resetMonthlyAll()">🗓️ Reset Monthly Usage (All Users)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plans Tab -->
+        <div class="tab-content" id="tab-plans">
+            <div class="panel">
+                <h2>💎 Plans Management</h2>
+                <p style="color:#64748b; font-size:0.85rem; margin-bottom:14px;">
+                    Edit plan prices, page limits, and batch sizes. Changes apply immediately.
+                </p>
+                <div id="plansList">Loading plans...</div>
+            </div>
+        </div>
+
+        <!-- Users Tab -->
+        <div class="tab-content" id="tab-users">
+            <div class="panel">
+                <h2>👥 Users Management</h2>
+                <div id="usersList">Loading users...</div>
+            </div>
+        </div>
+
+        <!-- Payments Tab -->
+        <div class="tab-content" id="tab-payments">
+            <div class="panel">
+                <h2>💳 Payments History</h2>
+                <div id="paymentsList">Loading payments...</div>
+            </div>
+        </div>
+
+        <!-- System & Upgrade Guide Tab -->
+        <div class="tab-content" id="tab-guide">
+            <div class="panel">
+                <h2>🔧 System Health & Upgrade Guide</h2>
+                <p style="color:#64748b; font-size:0.85rem; margin-bottom:14px;">
+                    Complete guide for upgrading services when free tiers are exhausted. Bookmark this page.
+                </p>
+
+                <div class="guide-card" style="border-left-color:#f59e0b;">
+                    <h3>🤖 Google Gemini API (AI OCR)</h3>
+                    <div class="limits">
+                        <strong>Free Tier:</strong> 1,500 requests/day, 15/min, 1M tokens/min<br>
+                        <strong>Paid:</strong> ~$0.075–$0.30 per million tokens
+                    </div>
+                    <div class="steps">
+                        <strong>Upgrade Steps:</strong>
+                        <ol>
+                            <li>Go to <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:#2563eb;">Google AI Studio</a></li>
+                            <li>Click <strong>"Set up billing"</strong></li>
+                            <li>Create/link Google Cloud Billing account</li>
+                            <li>Prepay minimum <strong>$5</strong></li>
+                            <li>Auto-upgrades to <strong>Tier 1</strong> (instant)</li>
+                            <li>New limits: 1,500 RPM, 4M TPM, 10,000 RPD</li>
+                        </ol>
+                        <strong>When:</strong> When you see "429 quota exceeded" errors in Render logs.
+                    </div>
+                </div>
+
+                <div class="guide-card" style="border-left-color:#10b981;">
+                    <h3>🗄️ Supabase (Database + Auth + Storage)</h3>
+                    <div class="limits">
+                        <strong>Free Tier:</strong> 500MB DB, 1GB Storage, 5GB egress/month<br>
+                        <strong>Paid:</strong> Pro Plan — $25/month
+                    </div>
+                    <div class="steps">
+                        <strong>Upgrade Steps:</strong>
+                        <ol>
+                            <li>Go to <a href="https://supabase.com/dashboard" target="_blank" style="color:#2563eb;">Supabase Dashboard</a></li>
+                            <li>Organization → <strong>Billing</strong></li>
+                            <li>Click <strong>Upgrade to Pro</strong> ($25/month)</li>
+                            <li>Pro: 8GB DB, 100GB Storage, 250GB egress</li>
+                            <li>Keep <strong>Spend Cap ON</strong> (avoid surprise bills)</li>
+                        </ol>
+                        <strong>When:</strong> When DB/Storage approaches 80% in Supabase → Settings → Usage.
+                    </div>
+                </div>
+
+                <div class="guide-card" style="border-left-color:#8b5cf6;">
+                    <h3>🌐 Render (Backend Hosting)</h3>
+                    <div class="limits">
+                        <strong>Free Tier:</strong> 750 hours/month, spins down after 15 min (~30s cold start)<br>
+                        <strong>Paid:</strong> Starter — $7/month (always-on)
+                    </div>
+                    <div class="steps">
+                        <strong>Upgrade Steps:</strong>
+                        <ol>
+                            <li>Go to <a href="https://dashboard.render.com" target="_blank" style="color:#2563eb;">Render Dashboard</a></li>
+                            <li>Click service (ai-smart-typist-api)</li>
+                            <li>Settings → <strong>Instance Type</strong></li>
+                            <li>Change <strong>Free</strong> → <strong>Starter ($7/month)</strong></li>
+                            <li>Save — service restarts, now always-on</li>
+                        </ol>
+                        <strong>When:</strong> Cold start annoys users, or when you have > 50 active users.
+                    </div>
+                </div>
+
+                <div class="guide-card" style="border-left-color:#64748b;">
+                    <h3>🐙 GitHub (Code + Pages)</h3>
+                    <div class="limits">
+                        <strong>Free Tier:</strong> Unlimited public repos, 100GB Pages bandwidth/month<br>
+                        <strong>Paid:</strong> Pro — $4/month (rarely needed)
+                    </div>
+                    <div class="steps">
+                        <strong>Upgrade Steps (if ever needed):</strong>
+                        <ol>
+                            <li>Go to <a href="https://github.com/settings/billing" target="_blank" style="color:#2563eb;">GitHub Billing</a></li>
+                            <li>Click <strong>Upgrade</strong> → Pro plan ($4/month)</li>
+                        </ol>
+                        <strong>When:</strong> Almost never for your current use case.
+                    </div>
+                </div>
+
+                <div class="guide-card" style="border-left-color:#ec4899; background:#fdf2f8;">
+                    <h3>💰 Cost Calculator — When You're Paid</h3>
+                    <div class="steps">
+                        <strong>50 active Pro subscribers (₹14,950/mo revenue):</strong>
+                        <ul>
+                            <li>Gemini API: ~₹500/month</li>
+                            <li>Render Starter: ₹600/month</li>
+                            <li>Supabase Pro: ₹2,100/month</li>
+                            <li>Razorpay fee: ~₹300</li>
+                            <li><strong>Total cost:</strong> ~₹3,500/month</li>
+                            <li><strong>Net profit:</strong> ~₹11,450/month</li>
+                        </ul>
+                        <strong>200 active Pro subscribers (₹59,800/mo revenue):</strong>
+                        <ul>
+                            <li>Gemini API: ~₹2,000/month</li>
+                            <li>Render Starter: ₹600/month</li>
+                            <li>Supabase Pro: ₹2,100/month</li>
+                            <li>Razorpay fee: ~₹1,200</li>
+                            <li><strong>Total cost:</strong> ~₹5,900/month</li>
+                            <li><strong>Net profit:</strong> ~₹53,900/month</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/ui.js"></script>
+    <script>
+        let currentSession = null;
+
+        // ============ Boot ============
+        (async () => {
+            const session = await requireAuth();
+            if (!session) return;
+            currentSession = session;
+
+            document.getElementById("userEmail").textContent = session.user.email;
+
+            try {
+                const testResp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/admin/stats", {
+                    headers: { "Authorization": "Bearer " + session.access_token }
+                });
+                if (testResp.status === 403) {
+                    showToast("Access denied — admin only", "error");
+                    setTimeout(() => { window.location.href = "dashboard.html"; }, 2000);
+                    return;
+                }
+            } catch (_) {}
+
+            await refreshAll();
+        })();
+
+        // ============ Tabs ============
+        function switchTab(tabName, btn) {
+            document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+            document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+            if (btn) btn.classList.add("active");
+            document.getElementById("tab-" + tabName).classList.add("active");
+
+            if (tabName === "plans") loadPlans();
+            if (tabName === "users") loadUsers();
+            if (tabName === "payments") loadPayments();
+        }
+
+        async function refreshAll() {
+            await loadStats();
+        }
+
+        // ============ Stats ============
+        async function loadStats() {
+            const grid = document.getElementById("statsGrid");
+            try {
+                const r = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/admin/stats", {
+                    headers: { "Authorization": "Bearer " + currentSession.access_token }
+                });
+                if (!r.ok) throw new Error("Could not load stats");
+                const data = await r.json();
+
+                grid.innerHTML = `
+                    <div class="stat-card users">
+                        <div class="label">Total Users</div>
+                        <div class="value">${data.total_users}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Free Users</div>
+                        <div class="value">${data.users_by_plan.free || 0}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Pro Users</div>
+                        <div class="value">${data.users_by_plan.pro || 0}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Business Users</div>
+                        <div class="value">${data.users_by_plan.business || 0}</div>
+                    </div>
+                    <div class="stat-card revenue">
+                        <div class="label">Total Revenue</div>
+                        <div class="value">₹${data.total_revenue_inr.toLocaleString('en-IN')}</div>
+                    </div>
+                    <div class="stat-card docs">
+                        <div class="label">Documents</div>
+                        <div class="value">${data.total_documents}</div>
+                    </div>
+                    <div class="stat-card pages">
+                        <div class="label">Pages Processed</div>
+                        <div class="value">${data.total_pages_processed}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Paid Payments</div>
+                        <div class="value">${data.total_paid_payments}</div>
+                    </div>
+                `;
+            } catch (err) {
+                grid.innerHTML = `<div style="text-align:center; padding:40px; color:#dc2626;">Failed: ${err.message}</div>`;
+            }
+        }
+
+        // ============ Plans ============
+        async function loadPlans() {
+            const div = document.getElementById("plansList");
+            try {
+                const r = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/admin/plans", {
+                    headers: { "Authorization": "Bearer " + currentSession.access_token }
+                });
+                if (!r.ok) throw new Error("Could not load plans");
+                const data = await r.json();
+
+                let html = `<table class="data-table"><thead><tr>
+                    <th>Code</th><th>Name</th><th>Price (₹)</th><th>Pages/Month</th>
+                    <th>Max Batch</th><th>Status</th><th>Actions</th>
+                </tr></thead><tbody>`;
+
+                for (const p of data.plans) {
+                    html += `<tr>
+                        <td><strong>${p.code}</strong></td>
+                        <td>${p.name}</td>
+                        <td>${(p.price_inr / 100).toFixed(0)}</td>
+                        <td>${p.pages_per_month}</td>
+                        <td>${p.max_batch_pages}</td>
+                        <td>${p.is_active ? "✅ Active" : "❌ Inactive"}</td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" onclick="editPlan('${p.code}', ${p.price_inr}, ${p.pages_per_month}, ${p.max_batch_pages})">✏️ Edit</button>
+                        </td>
+                    </tr>`;
+                }
+
+                html += `</tbody></table>`;
+                div.innerHTML = html;
+            } catch (err) {
+                div.innerHTML = `<div style="color:#dc2626; padding:20px;">Failed: ${err.message}</div>`;
+            }
+        }
+
+        async function editPlan(code, price, pages, batch) {
+            const newPrice = prompt(`New price for ${code} (₹):`, (price / 100).toFixed(0));
+            if (newPrice === null) return;
+            const newPages = prompt(`New pages/month for ${code}:`, pages);
+            if (newPages === null) return;
+            const newBatch = prompt(`New max batch for ${code}:`, batch);
+            if (newBatch === null) return;
+
+            try {
+                const r = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/admin/plans/" + code, {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + currentSession.access_token
+                    },
+                    body: JSON.stringify({
+                        price_inr: parseInt(newPrice) * 100,
+                        pages_per_month: parseInt(newPages),
+                        max_batch_pages: parseInt(newBatch)
+                    })
+                });
+                if (!r.ok) {
+                    const err = await r.json();
+                    throw new Error(err.detail || "Update failed");
+                }
+                showToast(`Plan ${code} updated!`, "success");
+                loadPlans();
+            } catch (err) {
+                showToast("Update failed: " + err.message, "error");
+            }
+        }
+
+        // ============ Users ============
+        async function loadUsers() {
+            const div = document.getElementById("usersList");
+            try {
+                const r = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/admin/users", {
+                    headers: { "Authorization": "Bearer " + currentSession.access_token }
+                });
+                if (!r.ok) throw new Error("Could not load users");
+                const data = await r.json();
+
+                let html = `<table class="data-table"><thead><tr>
+                    <th>Email</th><th>Name</th><th>Plan</th><th>Usage</th>
+                    <th>Limit</th><th>Referrals</th><th>Actions</th>
+                </tr></thead><tbody>`;
+
+                for (const u of data.users) {
+                    const plan = (u.plan || "free").toLowerCase();
+                    const usage = plan === "free" 
+                        ? `${u.lifetime_free_pages_used || 0} lifetime`
+                        : `${u.pages_used_this_month || 0} this month`;
+                    
+                    html += `<tr>
+                        <td>${u.email}</td>
+                        <td>${u.full_name || "—"}</td>
+                        <td><span class="badge ${plan}">${plan.toUpperCase()}</span></td>
+                        <td>${usage}</td>
+                        <td>${u.pages_limit || 100}</td>
+                        <td>${u.referral_count || 0}</td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" onclick="overridePlan('${u.id}', '${u.email}', '${plan}')">💎 Plan</button>
+                            <button class="btn btn-warning btn-sm" onclick="resetUsage('${u.id}', '${u.email}')">🔄 Reset</button>
+                        </td>
+                    </tr>`;
+                }
+
+                html += `</tbody></table>`;
+                div.innerHTML = html;
+            } catch (err) {
+                div.innerHTML = `<div style="color:#dc2626; padding:20px;">Failed: ${err.message}</div>`;
+            }
+        }
+
+        async function overridePlan(userId, email, currentPlan) {
+            const newPlan = prompt(`New plan for ${email} (free / pro / business):`, currentPlan);
+            if (!newPlan) return;
+            const plan = newPlan.toLowerCase();
+            if (!["free", "pro", "business"].includes(plan)) {
+                showToast("Invalid plan — use free/pro/business", "error");
+                return;
+            }
+            try {
+                const r = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/admin/users/" + userId + "/plan", {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + currentSession.access_token
+                    },
+                    body: JSON.stringify({ plan })
+                });
+                if (!r.ok) {
+                    const err = await r.json();
+                    throw new Error(err.detail || "Update failed");
+                }
+                showToast(`Plan updated: ${email} → ${plan.toUpperCase()}`, "success");
+                loadUsers();
+            } catch (err) {
+                showToast("Failed: " + err.message, "error");
+            }
+        }
+
+        async function resetUsage(userId, email) {
+            if (!confirm(`Reset usage for ${email}? This clears monthly + lifetime counters.`)) return;
+            try {
+                const r = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/admin/users/" + userId + "/reset-usage", {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + currentSession.access_token
+                    },
+                    body: JSON.stringify({ reset_type: "both" })
+                });
+                if (!r.ok) {
+                    const err = await r.json();
+                    throw new Error(err.detail || "Reset failed");
+                }
+                showToast(`Usage reset: ${email}`, "success");
+                loadUsers();
+            } catch (err) {
+                showToast("Failed: " + err.message, "error");
+            }
+        }
+
+        // ============ Payments ============
+        async function loadPayments() {
+            const div = document.getElementById("paymentsList");
+            try {
+                const r = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/admin/payments", {
+                    headers: { "Authorization": "Bearer " + currentSession.access_token }
+                });
+                if (!r.ok) throw new Error("Could not load payments");
+                const data = await r.json();
+
+                if (!data.payments || data.payments.length === 0) {
+                    div.innerHTML = `<div style="text-align:center; padding:40px; color:#94a3b8;">No payments yet.</div>`;
+                    return;
+                }
+
+                let html = `<table class="data-table"><thead><tr>
+                    <th>Date</th><th>User</th><th>Plan</th><th>Amount</th>
+                    <th>Status</th><th>Order ID</th>
+                </tr></thead><tbody>`;
+
+                for (const p of data.payments) {
+                    const status = p.status || "created";
+                    const date = p.created_at ? new Date(p.created_at).toLocaleString() : "—";
+                    html += `<tr>
+                        <td>${date}</td>
+                        <td>${p.user_id ? p.user_id.substring(0, 8) + "..." : "—"}</td>
+                        <td>${p.plan_code || "—"}</td>
+                        <td>₹${(p.amount_inr || 0) / 100}</td>
+                        <td><span class="badge ${status}">${status}</span></td>
+                        <td style="font-size:0.75rem;">${p.razorpay_order_id || "—"}</td>
+                    </tr>`;
+                }
+
+                html += `</tbody></table>`;
+                div.innerHTML = html;
+            } catch (err) {
+                div.innerHTML = `<div style="color:#dc2626; padding:20px;">Failed: ${err.message}</div>`;
+            }
+        }
+
+        // ============ Reset Monthly All ============
+        async function resetMonthlyAll() {
+            if (!confirm("Reset pages_used_this_month for ALL users? This runs once per month.")) return;
+            try {
+                const r = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/admin/reset-monthly-all", {
+                    method: "POST",
+                    headers: { "Authorization": "Bearer " + currentSession.access_token }
+                });
+                if (!r.ok) {
+                    const err = await r.json();
+                    throw new Error(err.detail || "Reset failed");
+                }
+                const data = await r.json();
+                showToast(`Reset monthly usage for ${data.reset_count || 0} users`, "success");
+                refreshAll();
+            } catch (err) {
+                showToast("Reset failed: " + err.message, "error");
+            }
+        }
+    </script>
+</body>
+</html>
