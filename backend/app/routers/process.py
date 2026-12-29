@@ -1,19 +1,15 @@
 """
 /api/process — trigger background OCR on an uploaded document.
 
-Phase 14 flow (HTML-based):
-- Supports single PDF, single image, OR multiple images
-- POST /api/process returns job_id immediately
-- Background task processes pages sequentially
-- Each page OCR returns HTML (tables, headings, alignment preserved)
-- Frontend polls /api/jobs/{job_id} for progress
-- GET /api/result/{document_id} returns HTML content per page
-- GET /api/documents returns recent documents + pages for live sync
-- DELETE /api/documents resets all sessions for this user
-- PATCH /api/result/{document_id}/page/{page_number} updates a page (unused now but kept)
+Phase 17: Usage tracking + plan limits enforced.
+- Free plan: 100 pages lifetime (lifetime_free_pages_used)
+- Pro: 300 pages/month (pages_used_this_month)
+- Business: 2000 pages/month
+- Expired subscriptions fall back to Free behavior
 """
 import asyncio
 import logging
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from pydantic import BaseModel
@@ -37,6 +33,58 @@ class ProcessRequest(BaseModel):
     language: str = "auto"
 
 
+def _is_subscription_expired(expires_iso):
+    if not expires_iso:
+        return False
+    try:
+        exp_dt = datetime.fromisoformat(expires_iso.replace("Z", "+00:00"))
+        return exp_dt < datetime.now(timezone.utc)
+    except Exception:
+        return False
+
+
+def _check_usage_limit(profile: dict, needed_pages: int):
+    """
+    Check if user has enough quota. Raises HTTPException 402 if not.
+    Returns effective usage mode: "monthly" or "lifetime".
+    """
+    plan = (profile.get("plan") or "free").lower()
+    expires = profile.get("subscription_expires_at")
+    used_monthly = int(profile.get("pages_used_this_month") or 0)
+    used_lifetime = int(profile.get("lifetime_free_pages_used") or 0)
+    limit = int(profile.get("pages_limit") or 100)
+
+    expired = _is_subscription_expired(expires)
+
+    if plan in ("pro", "business") and not expired:
+        remaining = limit - used_monthly
+        if needed_pages > remaining:
+            raise HTTPException(
+                status_code=402,
+                detail=(
+                    f"{plan.title()} plan limit reached: you have {remaining} "
+                    f"pages remaining this month ({used_monthly}/{limit} used). "
+                    f"This document needs {needed_pages} pages. "
+                    f"Please upgrade or wait for next month's reset."
+                ),
+            )
+        return "monthly"
+    else:
+        free_limit = 100
+        remaining = free_limit - used_lifetime
+        if needed_pages > remaining:
+            raise HTTPException(
+                status_code=402,
+                detail=(
+                    f"Free plan lifetime limit reached: you have {remaining} "
+                    f"free pages remaining ({used_lifetime}/{free_limit} used). "
+                    f"This document needs {needed_pages} pages. "
+                    f"Upgrade to Pro (₹299/month) for 300 pages/month."
+                ),
+            )
+        return "lifetime"
+
+
 @router.post("/api/process")
 async def process_document(
     body: ProcessRequest,
@@ -49,7 +97,6 @@ async def process_document(
 
     supabase = get_supabase()
 
-    # 1. Fetch document
     try:
         doc_resp = (
             supabase.table("documents")
@@ -102,13 +149,25 @@ async def process_document(
         supabase.table("documents").update({"status": "failed"}).eq("id", body.document_id).execute()
         raise HTTPException(status_code=500, detail=f"Could not process file: {str(e)}")
 
-    logger.info(f"[PROCESS] document={body.document_id} pages={page_count}")
+    # ============ USAGE LIMIT CHECK ============
+    try:
+        profile = (
+            supabase.table("profiles")
+            .select("plan, pages_used_this_month, pages_limit, subscription_expires_at, lifetime_free_pages_used")
+            .eq("id", user_id)
+            .single()
+            .execute()
+        ).data
+    except Exception:
+        raise HTTPException(status_code=500, detail="Could not verify usage")
 
-    # Create job row
+    usage_mode = _check_usage_limit(profile, page_count)
+
+    logger.info(f"[PROCESS] document={body.document_id} pages={page_count} usage_mode={usage_mode}")
+
     job = create_job(user_id, body.document_id, page_count, body.mode, body.language)
     job_id = job["id"]
 
-    # Mark document as processing
     try:
         supabase.table("documents").update({
             "status": "processing",
@@ -119,7 +178,6 @@ async def process_document(
     except Exception:
         pass
 
-    # Schedule background task
     background_tasks.add_task(
         _run_ocr_job,
         job_id,
@@ -127,6 +185,8 @@ async def process_document(
         body.mode,
         body.language,
         pages_data,
+        user_id,
+        usage_mode,
     )
 
     return {
@@ -137,10 +197,15 @@ async def process_document(
     }
 
 
-async def _run_ocr_job(job_id: str, document_id: str, mode: str, language: str, pages_data: list):
-    """
-    Background worker. Processes pages one by one, stores HTML per page.
-    """
+async def _run_ocr_job(
+    job_id: str,
+    document_id: str,
+    mode: str,
+    language: str,
+    pages_data: list,
+    user_id: str,
+    usage_mode: str,
+):
     supabase = get_supabase()
     results_count = 0
     failed = []
@@ -165,13 +230,10 @@ async def _run_ocr_job(job_id: str, document_id: str, mode: str, language: str, 
                 language=language,
                 page_number=page_no,
             )
-            # ocr is now:
-            #   { "page_number", "language", "html", "plain_text", "_model_used" }
 
             html_content = ocr.get("html", "")
             plain_text = ocr.get("plain_text", "")
 
-            # Store in DB — raw_json now holds {"html": ..., "language": ...}
             raw_payload = {
                 "html": html_content,
                 "language": ocr.get("language", language),
@@ -219,6 +281,38 @@ async def _run_ocr_job(job_id: str, document_id: str, mode: str, language: str, 
     except Exception:
         pass
 
+    # ============ USAGE INCREMENT ============
+    try:
+        if results_count > 0:
+            if usage_mode == "lifetime":
+                current = (
+                    supabase.table("profiles")
+                    .select("lifetime_free_pages_used")
+                    .eq("id", user_id)
+                    .single()
+                    .execute()
+                ).data
+                cur = int(current.get("lifetime_free_pages_used") or 0)
+                supabase.table("profiles").update({
+                    "lifetime_free_pages_used": cur + results_count,
+                }).eq("id", user_id).execute()
+                logger.info(f"[JOB {job_id}] lifetime_free_pages_used += {results_count} → {cur + results_count}")
+            else:
+                current = (
+                    supabase.table("profiles")
+                    .select("pages_used_this_month")
+                    .eq("id", user_id)
+                    .single()
+                    .execute()
+                ).data
+                cur = int(current.get("pages_used_this_month") or 0)
+                supabase.table("profiles").update({
+                    "pages_used_this_month": cur + results_count,
+                }).eq("id", user_id).execute()
+                logger.info(f"[JOB {job_id}] pages_used_this_month += {results_count} → {cur + results_count}")
+    except Exception as e:
+        logger.error(f"[JOB {job_id}] Usage increment failed: {str(e)}")
+
 
 @router.get("/api/jobs/{job_id}")
 async def get_job_status(job_id: str, user=Depends(get_current_user)):
@@ -239,9 +333,6 @@ async def get_job_status(job_id: str, user=Depends(get_current_user)):
 
 @router.get("/api/result/{document_id}")
 async def get_result(document_id: str, user=Depends(get_current_user)):
-    """
-    Fetch all OCR page results — HTML content per page.
-    """
     user_id = user.get("id")
     supabase = get_supabase()
 
@@ -289,10 +380,6 @@ async def get_result(document_id: str, user=Depends(get_current_user)):
 
 @router.get("/api/documents")
 async def list_documents(user=Depends(get_current_user)):
-    """
-    List recent documents for live sync (sessions sidebar).
-    Returns HTML content per page.
-    """
     user_id = user.get("id")
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid user")
@@ -352,9 +439,6 @@ async def list_documents(user=Depends(get_current_user)):
 
 @router.delete("/api/documents")
 async def delete_all_documents(user=Depends(get_current_user)):
-    """
-    Delete all documents (sessions), their pages, and jobs for this user.
-    """
     user_id = user.get("id")
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid user")
@@ -397,76 +481,3 @@ async def delete_all_documents(user=Depends(get_current_user)):
         pass
 
     return {"deleted": len(docs), "status": "ok"}
-
-
-# ============================================================
-# PATCH /api/result/{document_id}/page/{page_number}
-# (Kept for backward compat — HTML approach no longer uses inline edit)
-# ============================================================
-class PageEditRequest(BaseModel):
-    blocks: list = []
-    plain_text: str = ""
-    uncertain_words: list = []
-    html: str = ""
-
-
-@router.patch("/api/result/{document_id}/page/{page_number}")
-async def update_page_result(
-    document_id: str,
-    page_number: int,
-    body: PageEditRequest,
-    user=Depends(get_current_user),
-):
-    """
-    Update an OCR page result. Accepts either html or blocks.
-    """
-    user_id = user.get("id")
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Invalid user")
-
-    supabase = get_supabase()
-
-    try:
-        doc = (
-            supabase.table("documents")
-            .select("id")
-            .eq("id", document_id)
-            .eq("user_id", user_id)
-            .single()
-            .execute()
-        ).data
-    except Exception:
-        raise HTTPException(status_code=404, detail="Document not found")
-
-    try:
-        existing = (
-            supabase.table("ocr_pages")
-            .select("id, raw_json")
-            .eq("document_id", document_id)
-            .eq("page_number", page_number)
-            .single()
-            .execute()
-        ).data
-    except Exception:
-        raise HTTPException(status_code=404, detail="Page not found")
-
-    old_raw = existing.get("raw_json") or {}
-    new_raw = dict(old_raw)
-    if body.html:
-        new_raw["html"] = body.html
-    new_raw["plain_text"] = body.plain_text
-    new_raw["edited_by_user"] = True
-
-    try:
-        supabase.table("ocr_pages").update({
-            "raw_json": new_raw,
-            "plain_text": body.plain_text,
-        }).eq("document_id", document_id).eq("page_number", page_number).execute()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Could not save edit: {str(e)}")
-
-    return {
-        "document_id": document_id,
-        "page_number": page_number,
-        "status": "saved",
-    }
