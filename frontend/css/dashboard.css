@@ -692,3 +692,31 @@ body {
         flex: 1;
     }
 }
+/* ============================================================
+   Phase 13 — Download DOCX button
+   ============================================================ */
+
+.btn-download-docx {
+    background: #0a3d62;
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.btn-download-docx:hover { background: #082c48; }
+.btn-download-docx:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+    .btn-download-docx {
+        padding: 7px 11px;
+        font-size: 0.78rem;
+        flex: 1;
+    }
+}
