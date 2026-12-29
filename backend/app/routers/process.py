@@ -1,14 +1,16 @@
 """
 /api/process — trigger background OCR on an uploaded document.
 
-Phase 12a flow:
-- Supports single PDF, single image, OR multiple images (mobile scans)
+Phase 14 flow (HTML-based):
+- Supports single PDF, single image, OR multiple images
 - POST /api/process returns job_id immediately
 - Background task processes pages sequentially
+- Each page OCR returns HTML (tables, headings, alignment preserved)
 - Frontend polls /api/jobs/{job_id} for progress
-- GET /api/result/{document_id} returns all page OCR results
+- GET /api/result/{document_id} returns HTML content per page
 - GET /api/documents returns recent documents + pages for live sync
 - DELETE /api/documents resets all sessions for this user
+- PATCH /api/result/{document_id}/page/{page_number} updates a page (unused now but kept)
 """
 import asyncio
 import logging
@@ -102,7 +104,7 @@ async def process_document(
 
     logger.info(f"[PROCESS] document={body.document_id} pages={page_count}")
 
-    # 4. Create job row
+    # Create job row
     job = create_job(user_id, body.document_id, page_count, body.mode, body.language)
     job_id = job["id"]
 
@@ -117,7 +119,7 @@ async def process_document(
     except Exception:
         pass
 
-    # 5. Schedule background task
+    # Schedule background task
     background_tasks.add_task(
         _run_ocr_job,
         job_id,
@@ -137,7 +139,7 @@ async def process_document(
 
 async def _run_ocr_job(job_id: str, document_id: str, mode: str, language: str, pages_data: list):
     """
-    Background worker. Processes pages one by one, updates job progress.
+    Background worker. Processes pages one by one, stores HTML per page.
     """
     supabase = get_supabase()
     results_count = 0
@@ -163,14 +165,26 @@ async def _run_ocr_job(job_id: str, document_id: str, mode: str, language: str, 
                 language=language,
                 page_number=page_no,
             )
+            # ocr is now:
+            #   { "page_number", "language", "html", "plain_text", "_model_used" }
+
+            html_content = ocr.get("html", "")
+            plain_text = ocr.get("plain_text", "")
+
+            # Store in DB — raw_json now holds {"html": ..., "language": ...}
+            raw_payload = {
+                "html": html_content,
+                "language": ocr.get("language", language),
+                "model_used": ocr.get("_model_used"),
+            }
 
             supabase.table("ocr_pages").insert({
                 "document_id": document_id,
                 "page_number": page_no,
-                "raw_json": ocr,
-                "plain_text": ocr.get("plain_text", ""),
+                "raw_json": raw_payload,
+                "plain_text": plain_text,
                 "confidence": 0.9,
-                "uncertain_spans": ocr.get("uncertain_words", []),
+                "uncertain_spans": [],
             }).execute()
 
             results_count += 1
@@ -183,7 +197,7 @@ async def _run_ocr_job(job_id: str, document_id: str, mode: str, language: str, 
                 supabase.table("ocr_pages").insert({
                     "document_id": document_id,
                     "page_number": page_no,
-                    "raw_json": {"error": str(e)},
+                    "raw_json": {"html": "", "error": str(e)},
                     "plain_text": "",
                     "confidence": 0.0,
                     "uncertain_spans": [],
@@ -225,6 +239,9 @@ async def get_job_status(job_id: str, user=Depends(get_current_user)):
 
 @router.get("/api/result/{document_id}")
 async def get_result(document_id: str, user=Depends(get_current_user)):
+    """
+    Fetch all OCR page results — HTML content per page.
+    """
     user_id = user.get("id")
     supabase = get_supabase()
 
@@ -257,9 +274,8 @@ async def get_result(document_id: str, user=Depends(get_current_user)):
         rj = row.get("raw_json") or {}
         pages.append({
             "page_number": row["page_number"],
-            "language_detected": rj.get("language_detected"),
-            "blocks": rj.get("blocks", []),
-            "uncertain_words": rj.get("uncertain_words", []),
+            "html": rj.get("html", ""),
+            "language": rj.get("language"),
             "plain_text": row.get("plain_text", ""),
         })
 
@@ -271,14 +287,11 @@ async def get_result(document_id: str, user=Depends(get_current_user)):
     }
 
 
-# ============================================================
-# Live Sync endpoint
-# ============================================================
 @router.get("/api/documents")
 async def list_documents(user=Depends(get_current_user)):
     """
-    List recent documents for the current user with their completed pages.
-    Used for live-sync between mobile and PC (and sessions sidebar).
+    List recent documents for live sync (sessions sidebar).
+    Returns HTML content per page.
     """
     user_id = user.get("id")
     if not user_id:
@@ -318,9 +331,8 @@ async def list_documents(user=Depends(get_current_user)):
             rj = row.get("raw_json") or {}
             pages.append({
                 "page_number": row["page_number"],
-                "language_detected": rj.get("language_detected"),
-                "blocks": rj.get("blocks", []),
-                "uncertain_words": rj.get("uncertain_words", []),
+                "html": rj.get("html", ""),
+                "language": rj.get("language"),
                 "plain_text": row.get("plain_text", ""),
             })
 
@@ -338,14 +350,10 @@ async def list_documents(user=Depends(get_current_user)):
     return {"documents": result}
 
 
-# ============================================================
-# Reset all sessions for current user
-# ============================================================
 @router.delete("/api/documents")
 async def delete_all_documents(user=Depends(get_current_user)):
     """
     Delete all documents (sessions), their pages, and jobs for this user.
-    Also removes uploaded files from Supabase Storage.
     """
     user_id = user.get("id")
     if not user_id:
@@ -365,7 +373,6 @@ async def delete_all_documents(user=Depends(get_current_user)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Fetch failed: {str(e)}")
 
-    # Collect file paths from Supabase Storage
     paths_to_remove = []
     for d in docs:
         if d.get("storage_path"):
@@ -379,13 +386,11 @@ async def delete_all_documents(user=Depends(get_current_user)):
         except Exception as e:
             logger.error(f"[RESET] Storage remove failed: {str(e)}")
 
-    # Delete documents (cascade removes ocr_pages if FK set)
     try:
         supabase.table("documents").delete().eq("user_id", user_id).execute()
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Delete failed: {str(e)}")
 
-    # Delete jobs explicitly (safety)
     try:
         supabase.table("jobs").delete().eq("user_id", user_id).execute()
     except Exception:
@@ -394,10 +399,15 @@ async def delete_all_documents(user=Depends(get_current_user)):
     return {"deleted": len(docs), "status": "ok"}
 
 
+# ============================================================
+# PATCH /api/result/{document_id}/page/{page_number}
+# (Kept for backward compat — HTML approach no longer uses inline edit)
+# ============================================================
 class PageEditRequest(BaseModel):
-    blocks: list
-    plain_text: str
+    blocks: list = []
+    plain_text: str = ""
     uncertain_words: list = []
+    html: str = ""
 
 
 @router.patch("/api/result/{document_id}/page/{page_number}")
@@ -408,8 +418,7 @@ async def update_page_result(
     user=Depends(get_current_user),
 ):
     """
-    Update an OCR page result (user made manual edits in preview).
-    Saves updated blocks, plain_text, uncertain_words.
+    Update an OCR page result. Accepts either html or blocks.
     """
     user_id = user.get("id")
     if not user_id:
@@ -417,7 +426,6 @@ async def update_page_result(
 
     supabase = get_supabase()
 
-    # Verify document ownership
     try:
         doc = (
             supabase.table("documents")
@@ -430,7 +438,6 @@ async def update_page_result(
     except Exception:
         raise HTTPException(status_code=404, detail="Document not found")
 
-    # Verify page exists
     try:
         existing = (
             supabase.table("ocr_pages")
@@ -443,19 +450,17 @@ async def update_page_result(
     except Exception:
         raise HTTPException(status_code=404, detail="Page not found")
 
-    # Update raw_json (keep language_detected and other fields)
     old_raw = existing.get("raw_json") or {}
     new_raw = dict(old_raw)
-    new_raw["blocks"] = body.blocks
+    if body.html:
+        new_raw["html"] = body.html
     new_raw["plain_text"] = body.plain_text
-    new_raw["uncertain_words"] = body.uncertain_words
     new_raw["edited_by_user"] = True
 
     try:
         supabase.table("ocr_pages").update({
             "raw_json": new_raw,
             "plain_text": body.plain_text,
-            "uncertain_spans": body.uncertain_words,
         }).eq("document_id", document_id).eq("page_number", page_number).execute()
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Could not save edit: {str(e)}")
