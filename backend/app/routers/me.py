@@ -33,7 +33,7 @@ async def me(user=Depends(get_current_user)):
     used_lifetime = int(profile.get("lifetime_free_pages_used") or 0)
     limit = int(profile.get("pages_limit") or 100)
 
-    return {
+        return {
         "user": {
             "id": user.get("id"),
             "email": user.get("email"),
@@ -42,6 +42,9 @@ async def me(user=Depends(get_current_user)):
         "plan": plan,
         "pages_used_this_month": used_monthly,
         "lifetime_free_pages_used": used_lifetime,
+        "bonus_pages_earned": int(profile.get("bonus_pages_earned") or 0),
         "pages_limit": limit,
         "subscription_expires_at": expires,
+        "referral_code": profile.get("referral_code") or "",
+        "referral_count": int(profile.get("referral_count") or 0),
     }
