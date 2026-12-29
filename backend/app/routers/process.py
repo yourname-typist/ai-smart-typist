@@ -1,11 +1,7 @@
 """
 /api/process — trigger background OCR on an uploaded document.
 
-Phase 17: Usage tracking + plan limits enforced.
-- Free plan: 100 pages lifetime (lifetime_free_pages_used)
-- Pro: 300 pages/month (pages_used_this_month)
-- Business: 2000 pages/month
-- Expired subscriptions fall back to Free behavior
+Phase 17b: Bonus pages in usage check + referral bonus award on first process.
 """
 import asyncio
 import logging
@@ -45,13 +41,15 @@ def _is_subscription_expired(expires_iso):
 
 def _check_usage_limit(profile: dict, needed_pages: int):
     """
-    Check if user has enough quota. Raises HTTPException 402 if not.
+    Check if user has enough quota. Includes bonus_pages_earned in Free plan.
+    Raises HTTPException 402 if not.
     Returns effective usage mode: "monthly" or "lifetime".
     """
     plan = (profile.get("plan") or "free").lower()
     expires = profile.get("subscription_expires_at")
     used_monthly = int(profile.get("pages_used_this_month") or 0)
     used_lifetime = int(profile.get("lifetime_free_pages_used") or 0)
+    bonus = int(profile.get("bonus_pages_earned") or 0)
     limit = int(profile.get("pages_limit") or 100)
 
     expired = _is_subscription_expired(expires)
@@ -64,22 +62,22 @@ def _check_usage_limit(profile: dict, needed_pages: int):
                 detail=(
                     f"{plan.title()} plan limit reached: you have {remaining} "
                     f"pages remaining this month ({used_monthly}/{limit} used). "
-                    f"This document needs {needed_pages} pages. "
-                    f"Please upgrade or wait for next month's reset."
+                    f"This document needs {needed_pages} pages."
                 ),
             )
         return "monthly"
     else:
-        free_limit = 100
+        free_limit = 100 + bonus  # Base 100 + referral bonus
         remaining = free_limit - used_lifetime
         if needed_pages > remaining:
             raise HTTPException(
                 status_code=402,
                 detail=(
-                    f"Free plan lifetime limit reached: you have {remaining} "
-                    f"free pages remaining ({used_lifetime}/{free_limit} used). "
+                    f"Free plan limit reached: you have {remaining} "
+                    f"pages remaining ({used_lifetime}/{free_limit} used). "
                     f"This document needs {needed_pages} pages. "
-                    f"Upgrade to Pro (₹299/month) for 300 pages/month."
+                    f"Upgrade to Pro (₹299/month) for 300 pages/month, "
+                    f"or refer friends to earn +10 pages per referral."
                 ),
             )
         return "lifetime"
@@ -149,11 +147,11 @@ async def process_document(
         supabase.table("documents").update({"status": "failed"}).eq("id", body.document_id).execute()
         raise HTTPException(status_code=500, detail=f"Could not process file: {str(e)}")
 
-    # ============ USAGE LIMIT CHECK ============
+    # ============ USAGE LIMIT CHECK (with bonus pages) ============
     try:
         profile = (
             supabase.table("profiles")
-            .select("plan, pages_used_this_month, pages_limit, subscription_expires_at, lifetime_free_pages_used")
+            .select("plan, pages_used_this_month, pages_limit, subscription_expires_at, lifetime_free_pages_used, bonus_pages_earned")
             .eq("id", user_id)
             .single()
             .execute()
@@ -312,6 +310,16 @@ async def _run_ocr_job(
                 logger.info(f"[JOB {job_id}] pages_used_this_month += {results_count} → {cur + results_count}")
     except Exception as e:
         logger.error(f"[JOB {job_id}] Usage increment failed: {str(e)}")
+
+    # ============ REFERRAL BONUS AWARD (idempotent) ============
+    try:
+        if results_count > 0:
+            from app.services.referral_service import award_referral_bonus
+            awarded = award_referral_bonus(user_id)
+            if awarded:
+                logger.info(f"[JOB {job_id}] Referral bonus awarded (user={user_id})")
+    except Exception as e:
+        logger.error(f"[JOB {job_id}] Referral bonus award failed: {str(e)}")
 
 
 @router.get("/api/jobs/{job_id}")
