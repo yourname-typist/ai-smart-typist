@@ -6,21 +6,67 @@
     <title>Sign Up — AI Smart Typist</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Segoe UI', -apple-system, Tahoma, sans-serif; background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%); color: #1e293b; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
-        .card { background: #fff; border-radius: 16px; padding: 2.5rem 2rem; box-shadow: 0 10px 40px rgba(10, 61, 98, 0.12); max-width: 420px; width: 100%; }
+        body {
+            font-family: 'Segoe UI', -apple-system, Tahoma, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%);
+            color: #1e293b;
+            display: flex; align-items: center; justify-content: center;
+            min-height: 100vh; padding: 1rem;
+        }
+        .card {
+            background: #fff; border-radius: 16px;
+            padding: 2.5rem 2rem;
+            box-shadow: 0 10px 40px rgba(10, 61, 98, 0.12);
+            max-width: 420px; width: 100%;
+        }
         .logo { text-align: center; margin-bottom: 1.5rem; }
         .logo h1 { color: #0a3d62; font-size: 1.6rem; }
         .logo p { color: #64748b; font-size: 0.85rem; margin-top: 4px; }
-        label { display: block; font-size: 0.85rem; color: #475569; margin-bottom: 6px; margin-top: 1rem; font-weight: 600; }
-        input { width: 100%; padding: 12px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 1rem; outline: none; }
+        label {
+            display: block; font-size: 0.85rem; color: #475569;
+            margin-bottom: 6px; margin-top: 1rem; font-weight: 600;
+        }
+        input {
+            width: 100%; padding: 12px 14px;
+            border: 1.5px solid #cbd5e1; border-radius: 10px;
+            font-size: 1rem; outline: none;
+        }
         input:focus { border-color: #2563eb; }
-        button { width: 100%; margin-top: 1.5rem; background: #0a3d62; color: white; padding: 12px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+        button {
+            width: 100%; margin-top: 1.5rem;
+            background: #0a3d62; color: white;
+            padding: 12px; border: none; border-radius: 10px;
+            font-size: 1rem; font-weight: 600; cursor: pointer;
+        }
         button:hover { background: #082c48; }
         button:disabled { opacity: 0.6; cursor: not-allowed; }
-        .error { margin-top: 1rem; padding: 10px; background: #fee2e2; color: #991b1b; border-radius: 8px; font-size: 0.9rem; display: none; }
-        .success { margin-top: 1rem; padding: 10px; background: #dcfce7; color: #166534; border-radius: 8px; font-size: 0.9rem; display: none; }
-        .footer-link { text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: #64748b; }
+        .error {
+            margin-top: 1rem; padding: 10px;
+            background: #fee2e2; color: #991b1b;
+            border-radius: 8px; font-size: 0.9rem; display: none;
+        }
+        .success {
+            margin-top: 1rem; padding: 10px;
+            background: #dcfce7; color: #166534;
+            border-radius: 8px; font-size: 0.9rem; display: none;
+        }
+        .footer-link {
+            text-align: center; margin-top: 1.5rem;
+            font-size: 0.9rem; color: #64748b;
+        }
         .footer-link a { color: #2563eb; text-decoration: none; font-weight: 600; }
+        .ref-badge {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin-top: 1rem;
+            display: none;
+            text-align: center;
+            border: 1px solid #fde68a;
+        }
+        .ref-badge.show { display: block; }
     </style>
 </head>
 <body>
@@ -36,11 +82,18 @@
             <input type="email" id="email" required placeholder="you@example.com" />
             <label>Password</label>
             <input type="password" id="password" required minlength="6" placeholder="At least 6 characters" />
+            <label>Referral Code (optional)</label>
+            <input type="text" id="referralCode" placeholder="e.g., PRIYESH2026" />
+            <div class="ref-badge" id="refBadge">
+                🎁 Referral code applied! You'll get +10 bonus pages on your first process.
+            </div>
             <button type="submit" id="submitBtn">Create Account</button>
         </form>
         <div class="error" id="errorBox"></div>
         <div class="success" id="successBox"></div>
-        <div class="footer-link">Already have an account? <a href="login.html">Login</a></div>
+        <div class="footer-link">
+            Already have an account? <a href="login.html">Login</a>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -49,26 +102,93 @@
     <script src="js/auth.js"></script>
     <script>
         redirectIfLoggedIn();
-        const form = document.getElementById('signupForm');
-        const btn = document.getElementById('submitBtn');
-        const errBox = document.getElementById('errorBox');
-        const sucBox = document.getElementById('successBox');
-        form.addEventListener('submit', async (e) => {
+
+        const form = document.getElementById("signupForm");
+        const btn = document.getElementById("submitBtn");
+        const errBox = document.getElementById("errorBox");
+        const sucBox = document.getElementById("successBox");
+        const refInput = document.getElementById("referralCode");
+        const refBadge = document.getElementById("refBadge");
+
+        // Auto-fill referral code from URL ?ref=CODE
+        const urlParams = new URLSearchParams(window.location.search);
+        const refFromUrl = urlParams.get("ref");
+        if (refFromUrl) {
+            refInput.value = refFromUrl.toUpperCase().trim();
+            refBadge.classList.add("show");
+        }
+
+        refInput.addEventListener("input", () => {
+            if (refInput.value.trim()) {
+                refBadge.classList.add("show");
+            } else {
+                refBadge.classList.remove("show");
+            }
+        });
+
+        form.addEventListener("submit", async (e) => {
             e.preventDefault();
-            errBox.style.display = 'none';
-            sucBox.style.display = 'none';
+            errBox.style.display = "none";
+            sucBox.style.display = "none";
             btn.disabled = true;
-            btn.textContent = 'Creating account...';
+            btn.textContent = "Creating account...";
+
             try {
-                await signUpUser(document.getElementById('email').value.trim(), document.getElementById('password').value, document.getElementById('fullName').value.trim());
-                sucBox.textContent = 'Account created! You can now log in.';
-                sucBox.style.display = 'block';
-                setTimeout(() => { window.location.href = 'login.html'; }, 1500);
+                const email = document.getElementById("email").value.trim();
+                const password = document.getElementById("password").value;
+                const fullName = document.getElementById("fullName").value.trim();
+                const referralCode = refInput.value.trim().toUpperCase();
+
+                // 1. Sign up user
+                const signupData = await signUpUser(email, password, fullName);
+
+                // 2. If referral code provided, apply it
+                if (referralCode) {
+                    try {
+                        // Wait a moment for profile creation trigger
+                        await new Promise(r => setTimeout(r, 500));
+
+                        // User is now signed up — Supabase auto-signed in (since confirm email OFF)
+                        const session = await getCurrentSession();
+                        if (session) {
+                            const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/referral/apply", {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json",
+                                    "Authorization": "Bearer " + session.access_token
+                                },
+                                body: JSON.stringify({ referral_code: referralCode })
+                            });
+
+                            if (resp.ok) {
+                                sucBox.textContent = "Account created + referral applied! +10 bonus pages on your first process. Redirecting...";
+                            } else {
+                                // Referral failed — but signup succeeded
+                                let detail = "Referral code invalid";
+                                try { const err = await resp.json(); detail = err.detail || detail; } catch (_) {}
+                                sucBox.textContent = `Account created! (Note: ${detail})`;
+                            }
+                        }
+                    } catch (refErr) {
+                        console.error("Referral apply error:", refErr);
+                        sucBox.textContent = "Account created! (Referral could not be applied — try again later)";
+                    }
+                } else {
+                    sucBox.textContent = "Account created! Redirecting...";
+                }
+
+                sucBox.style.display = "block";
+
+                // 3. Redirect to dashboard (user is signed in)
+                setTimeout(() => {
+                    window.location.href = "dashboard.html";
+                }, 1500);
+
             } catch (err) {
-                errBox.textContent = err.message || 'Signup failed.';
-                errBox.style.display = 'block';
+                errBox.textContent = err.message || "Signup failed.";
+                errBox.style.display = "block";
                 btn.disabled = false;
-                btn.textContent = 'Create Account';
+                btn.textContent = "Create Account";
             }
         });
     </script>
