@@ -108,7 +108,7 @@
                     </button>
                 </div>
 
-                <!-- Preview Panel -->
+                                <!-- Preview Panel -->
                 <div class="panel">
                     <h2>👁️ Preview
                         <span style="margin-left:auto; font-size:0.72rem; font-weight:600; color:#16a34a; display:flex; align-items:center; gap:6px;">
@@ -116,6 +116,10 @@
                             LIVE SYNC
                         </span>
                     </h2>
+                    <div class="preview-toolbar" id="previewToolbar" style="display:none;">
+                        <button class="btn-edit-mode" id="btnEditMode" onclick="toggleEditMode()">✏️ Edit Mode</button>
+                        <button class="btn-save-edit" id="btnSaveEdit" onclick="saveEditedPage()" style="display:none;">💾 Save Changes</button>
+                    </div>
                     <div class="empty-state" id="previewArea">
                         <div class="icon">📑</div>
                         <p>Add pages and click "Process All Pages"<br/>to see extracted text here.</p>
