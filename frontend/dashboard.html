@@ -47,6 +47,19 @@
                 <div class="session-list" id="sessionList">
                     <div class="session-empty">Loading...</div>
                 </div>
+
+                <!-- Refer & Earn card -->
+                <div class="refer-card" id="referCard" style="display:none;">
+                    <h3>🎁 Refer & Earn</h3>
+                    <p class="refer-subtitle">Get <b>+10 bonus pages</b> for each friend who signs up & processes a document</p>
+                    <div class="refer-code-box">
+                        <input type="text" id="referralCodeInput" readonly />
+                        <button onclick="copyReferralCode()" title="Copy code">📋</button>
+                    </div>
+                    <div class="refer-stats" id="referStats"></div>
+                    <button class="btn-refer-share" onclick="shareReferral('whatsapp')">📱 Share on WhatsApp</button>
+                    <button class="btn-refer-share" onclick="shareReferral('copy')">🔗 Copy Referral Link</button>
+                </div>
             </aside>
 
             <!-- RIGHT: Workspace -->
@@ -144,7 +157,7 @@
         let modeIsPdf = false;
         let activeDocumentId = null;
 
-        // ============ Profile (with plan-aware usage display) ============
+        // ============ Profile (with plan-aware usage display + referral stats) ============
         async function loadProfile(session) {
             try {
                 const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/me", {
@@ -156,9 +169,7 @@
                 document.getElementById("statName").textContent = data.user.full_name || "—";
                 document.getElementById("statPlan").textContent = (data.plan || "free").toUpperCase();
 
-                // Plan-aware usage display:
-                // - Pro/Business (active)  → pages_used_this_month / pages_limit
-                // - Free OR expired        → lifetime_free_pages_used / pages_limit
+                // Plan-aware usage display
                 const plan = (data.plan || "free").toLowerCase();
                 const expires = data.subscription_expires_at;
                 const isExpired = expires ? new Date(expires) < new Date() : false;
@@ -169,7 +180,8 @@
                         data.pages_used_this_month + " / " + data.pages_limit;
                 } else {
                     const usedLifetime = data.lifetime_free_pages_used || 0;
-                    const freeLimit = data.pages_limit || 100;
+                    const bonus = data.bonus_pages_earned || 0;
+                    const freeLimit = (data.pages_limit || 100) + bonus;
                     document.getElementById("statPages").textContent =
                         usedLifetime + " / " + freeLimit;
                 }
@@ -178,6 +190,27 @@
                     data.subscription_expires_at
                         ? new Date(data.subscription_expires_at).toLocaleDateString()
                         : "—";
+
+                // Update Refer & Earn card
+                try {
+                    const rc = data.referral_code || "";
+                    const rcount = data.referral_count || 0;
+                    const bonus = data.bonus_pages_earned || 0;
+                    if (rc) {
+                        const card = document.getElementById("referCard");
+                        if (card) card.style.display = "block";
+                        const input = document.getElementById("referralCodeInput");
+                        if (input) input.value = rc;
+                        const stats = document.getElementById("referStats");
+                        if (stats) {
+                            stats.innerHTML = `
+                                <span>✅ ${rcount} successful referral${rcount !== 1 ? 's' : ''}</span>
+                                <span>🎁 ${bonus} bonus pages earned</span>
+                            `;
+                        }
+                    }
+                } catch (_) {}
+
             } catch (err) {
                 showToast("Failed to load profile: " + err.message, "error");
             }
@@ -470,6 +503,59 @@
 
         function escapeHtml(s) {
             return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // ============ Referral helpers ============
+        function getReferralBaseUrl() {
+            const base = window.location.origin + window.location.pathname.replace("dashboard.html", "");
+            return base + "signup.html";
+        }
+
+        function copyReferralCode() {
+            const input = document.getElementById("referralCodeInput");
+            if (!input) return;
+            const code = input.value;
+            if (window.copyTextToClipboard) {
+                window.copyTextToClipboard(code).then(ok => {
+                    if (ok) showToast("Referral code copied!", "success");
+                    else showToast("Copy failed", "error");
+                });
+            } else {
+                // Fallback
+                try {
+                    navigator.clipboard.writeText(code);
+                    showToast("Referral code copied!", "success");
+                } catch (_) {
+                    showToast("Copy failed", "error");
+                }
+            }
+        }
+
+        function shareReferral(platform) {
+            const codeInput = document.getElementById("referralCodeInput");
+            if (!codeInput) return;
+            const code = codeInput.value;
+            const link = getReferralBaseUrl() + "?ref=" + encodeURIComponent(code);
+            const message = `🎁 Try AI Smart Typist — scan documents, get editable Word files instantly!\n\nSign up with my link and get +10 bonus pages: ${link}`;
+
+            if (platform === "whatsapp") {
+                const url = "https://wa.me/?text=" + encodeURIComponent(message);
+                window.open(url, "_blank");
+            } else if (platform === "copy") {
+                if (window.copyTextToClipboard) {
+                    window.copyTextToClipboard(link).then(ok => {
+                        if (ok) showToast("Referral link copied!", "success");
+                        else showToast("Copy failed", "error");
+                    });
+                } else {
+                    try {
+                        navigator.clipboard.writeText(link);
+                        showToast("Referral link copied!", "success");
+                    } catch (_) {
+                        showToast("Copy failed", "error");
+                    }
+                }
+            }
         }
 
         // ============ Boot ============
