@@ -12,19 +12,9 @@
             margin: 0 auto;
             padding: 30px 20px;
         }
-        .pricing-header {
-            text-align: center;
-            margin-bottom: 40px;
-        }
-        .pricing-header h1 {
-            color: #0a3d62;
-            font-size: 2rem;
-            margin-bottom: 8px;
-        }
-        .pricing-header p {
-            color: #64748b;
-            font-size: 1rem;
-        }
+        .pricing-header { text-align: center; margin-bottom: 40px; }
+        .pricing-header h1 { color: #0a3d62; font-size: 2rem; margin-bottom: 8px; }
+        .pricing-header p { color: #64748b; font-size: 1rem; }
         .plans-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -41,10 +31,7 @@
             display: flex;
             flex-direction: column;
         }
-        .plan-card:hover {
-            border-color: #93c5fd;
-            transform: translateY(-4px);
-        }
+        .plan-card:hover { border-color: #93c5fd; transform: translateY(-4px); }
         .plan-card.featured {
             border-color: #2563eb;
             box-shadow: 0 8px 30px rgba(37, 99, 235, 0.15);
@@ -104,13 +91,6 @@
             content: "✅";
             flex-shrink: 0;
         }
-        .plan-features li.disabled {
-            color: #cbd5e1;
-        }
-        .plan-features li.disabled::before {
-            content: "❌";
-            opacity: 0.5;
-        }
         .btn-upgrade {
             width: 100%;
             background: linear-gradient(135deg, #0a3d62, #2563eb);
@@ -132,9 +112,7 @@
             color: #64748b;
             cursor: not-allowed;
         }
-        .btn-upgrade.current-plan {
-            background: #16a34a;
-        }
+        .btn-upgrade.current-plan { background: #16a34a; }
         .pricing-footer {
             text-align: center;
             color: #64748b;
@@ -147,9 +125,7 @@
             margin: 0 6px;
             font-weight: 500;
         }
-        .pricing-footer a:hover {
-            text-decoration: underline;
-        }
+        .pricing-footer a:hover { text-decoration: underline; }
         .back-link {
             display: inline-block;
             margin-bottom: 20px;
@@ -216,7 +192,6 @@
 
             document.getElementById("userEmail").textContent = session.user.email;
 
-            // Load current profile
             let currentPlan = "free";
             try {
                 const meResp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/me", {
@@ -234,16 +209,22 @@
         async function renderPlans(currentPlan) {
             const grid = document.getElementById("plansGrid");
             try {
-                const plans = [
-                    {
-                        code: "free",
-                        name: "Free",
-                        price: 0,
-                        pages: 100,
-                        lifetime: true,
-                        desc: "Try it out — 100 pages lifetime, no credit card required.",
+                // Fetch live plans from backend
+                const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/plans");
+                if (!resp.ok) throw new Error("Could not fetch plans");
+                const data = await resp.json();
+                const plans = data.plans || [];
+
+                if (plans.length === 0) {
+                    grid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding:40px; color:#94a3b8;">No plans configured.</div>`;
+                    return;
+                }
+
+                // Extra metadata (descriptions + feature list)
+                const meta = {
+                    free: {
+                        desc: "Try it out — no credit card required.",
                         features: [
-                            "100 pages lifetime (one-time)",
                             "English + Hindi OCR",
                             "Exact Replica + A4 modes",
                             "DOCX download",
@@ -251,57 +232,54 @@
                             "Referral bonus (+10 pages each)",
                         ]
                     },
-                    {
-                        code: "pro",
-                        name: "Pro",
-                        price: 299,
-                        pages: 300,
-                        lifetime: false,
+                    pro: {
                         desc: "Perfect for regular typists and small offices.",
                         features: [
-                            "300 pages / month",
                             "All Free features",
-                            "Max 100 images per batch",
                             "Priority processing",
                             "Email support",
                             "Cancel anytime",
                         ],
                         featured: true
                     },
-                    {
-                        code: "business",
-                        name: "Business",
-                        price: 999,
-                        pages: 2000,
-                        lifetime: false,
+                    business: {
                         desc: "For law firms, courts, and bulk typist operations.",
                         features: [
-                            "2000 pages / month",
                             "All Pro features",
-                            "Max 500 images per batch",
                             "Priority queue (fastest)",
                             "Priority support",
                             "Custom integrations (on request)",
                         ]
                     }
-                ];
+                };
 
                 let html = "";
                 for (const plan of plans) {
-                    const isCurrent = currentPlan === plan.code;
-                    const priceText = plan.price === 0
+                    const code = (plan.code || "").toLowerCase();
+                    const m = meta[code] || { desc: "", features: [] };
+                    const isCurrent = currentPlan === code;
+                    const priceRs = Math.round((plan.price_inr || 0) / 100);
+                    const pages = plan.pages_per_month || 0;
+                    const isLifetime = plan.is_lifetime || false;
+
+                    const priceHtml = priceRs === 0
                         ? `<div class="plan-price">₹0</div>`
-                        : `<div class="plan-price">₹${plan.price}<span>/month</span></div>`;
-                    const pagesText = plan.lifetime
-                        ? `<li>${plan.pages} pages <b>lifetime</b></li>`
-                        : `<li>${plan.pages} pages <b>per month</b></li>`;
+                        : `<div class="plan-price">₹${priceRs}<span>/month</span></div>`;
+
+                    const pagesHtml = isLifetime
+                        ? `<li>${pages} pages <b>lifetime</b></li>`
+                        : `<li>${pages} pages <b>per month</b></li>`;
+
+                    const batchHtml = plan.max_batch_pages
+                        ? `<li>Max ${plan.max_batch_pages} images per batch</li>`
+                        : "";
 
                     let btnLabel, btnDisabled, btnClass;
                     if (isCurrent) {
                         btnLabel = "✅ Current Plan";
                         btnDisabled = true;
                         btnClass = "btn-upgrade current-plan";
-                    } else if (plan.code === "free") {
+                    } else if (code === "free") {
                         btnLabel = "Free Forever";
                         btnDisabled = true;
                         btnClass = "btn-upgrade";
@@ -311,20 +289,21 @@
                         btnClass = "btn-upgrade";
                     }
 
-                    const featuresHtml = plan.features.map(f => `<li>${f}</li>`).join("");
+                    const featuresHtml = m.features.map(f => `<li>${f}</li>`).join("");
 
                     html += `
-                        <div class="plan-card ${plan.featured ? "featured" : ""}">
+                        <div class="plan-card ${m.featured ? "featured" : ""}">
                             <div class="plan-name">${plan.name}</div>
-                            ${priceText}
-                            <div class="plan-desc">${plan.desc}</div>
+                            ${priceHtml}
+                            <div class="plan-desc">${m.desc}</div>
                             <ul class="plan-features">
-                                ${pagesText}
+                                ${pagesHtml}
+                                ${batchHtml}
                                 ${featuresHtml}
                             </ul>
                             <button class="${btnClass}" 
                                     ${btnDisabled ? "disabled" : ""}
-                                    onclick="startPayment('${plan.code}', ${plan.price}, '${plan.name}')">
+                                    onclick="startPayment('${code}', ${priceRs}, '${plan.name}')">
                                 ${btnLabel}
                             </button>
                         </div>
