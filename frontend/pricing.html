@@ -141,6 +141,15 @@
             font-size: 0.85rem;
             margin-top: 20px;
         }
+        .pricing-footer a {
+            color: #2563eb;
+            text-decoration: none;
+            margin: 0 6px;
+            font-weight: 500;
+        }
+        .pricing-footer a:hover {
+            text-decoration: underline;
+        }
         .back-link {
             display: inline-block;
             margin-bottom: 20px;
@@ -181,6 +190,15 @@
         <div class="pricing-footer">
             <p>💳 Payments processed securely by Razorpay</p>
             <p style="margin-top:8px;">Need help? Contact support at priyeshsaurabh1609@gmail.com</p>
+            <p style="margin-top:14px; font-size:0.82rem;">
+                © 2026 AI Smart Typist. All rights reserved.
+            </p>
+            <p style="margin-top:8px;">
+                <a href="terms.html">Terms & Conditions</a> ·
+                <a href="privacy.html">Privacy Policy</a> ·
+                <a href="refund.html">Refund Policy</a> ·
+                <a href="index.html">Home</a>
+            </p>
         </div>
     </main>
 
@@ -216,7 +234,6 @@
         async function renderPlans(currentPlan) {
             const grid = document.getElementById("plansGrid");
             try {
-                // Static plan list (aligned with DB)
                 const plans = [
                     {
                         code: "free",
