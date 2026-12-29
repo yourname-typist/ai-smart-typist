@@ -259,3 +259,31 @@ async def razorpay_webhook(
         return {"status": "recorded_failure"}
 
     return {"status": "ignored", "event": event}
+
+
+@router.get("/api/plans")
+async def public_list_plans():
+    """
+    Public endpoint — list active plans (no auth required).
+    Used by pricing page to show live prices.
+    """
+    supabase = get_supabase()
+    try:
+        result = (
+            supabase.table("plans")
+            .select("code, name, price_inr, pages_per_month, max_batch_pages, features, is_active")
+            .eq("is_active", True)
+            .order("price_inr")
+            .execute()
+        )
+        plans = result.data or []
+        # Add lifetime flag for free plan
+        for p in plans:
+            features = p.get("features") or {}
+            if isinstance(features, dict):
+                p["is_lifetime"] = bool(features.get("lifetime_quota", False))
+            else:
+                p["is_lifetime"] = (p.get("code") == "free")
+        return {"plans": plans}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not fetch plans: {str(e)}")
