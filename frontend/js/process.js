@@ -1,5 +1,5 @@
 // ============================================================
-// Process helper — Phase 11c + 12a + 12b.2 + 12b.3.1
+// Process helper — Phase 11c + 12a + 12b.2 + 12b.3.1 + 12b.3.2
 // ============================================================
 
 window.processUploadedDocument = async function (documentId, mode, language, session) {
@@ -62,7 +62,8 @@ window.fetchResult = async function (documentId, session) {
 
 // ============================================================
 // Render structured blocks page-wise (with tabs + copy bar)
-// + data-block-index attributes for inline edit (12b.3.1)
+// + data-block-index attributes for inline edit
+// + show/hide edit toolbar
 // ============================================================
 
 window.renderPreviewBlocks = function (pages) {
@@ -72,10 +73,16 @@ window.renderPreviewBlocks = function (pages) {
     const area = document.getElementById("previewArea");
     if (!area) return;
 
+    const toolbar = document.getElementById("previewToolbar");
+
     if (!pages || pages.length === 0) {
         area.innerHTML = "<div class='empty-state'><p>No text extracted.</p></div>";
+        if (toolbar) toolbar.style.display = "none";
         return;
     }
+
+    // Show edit toolbar now that pages are present
+    if (toolbar) toolbar.style.display = "flex";
 
     // ===== Copy bar =====
     let copyBar = "";
