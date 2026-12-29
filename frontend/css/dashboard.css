@@ -625,3 +625,70 @@ body {
     .btn-upload-action { font-size: 0.75rem; }
     .stat-card .value { font-size: 1rem; }
 }
+/* ============================================================
+   Phase 12b.3 — Edit Mode UI
+   ============================================================ */
+
+.preview-toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.btn-edit-mode {
+    background: #eff6ff;
+    color: #0a3d62;
+    border: 1.5px solid #93c5fd;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.btn-edit-mode:hover {
+    background: #dbeafe;
+    border-color: #2563eb;
+}
+.btn-edit-mode.active {
+    background: #f59e0b;
+    color: #fff;
+    border-color: #f59e0b;
+}
+
+.btn-save-edit {
+    background: #16a34a;
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.btn-save-edit:hover { background: #15803d; }
+
+/* Editable block styling in edit mode */
+[contenteditable="true"].editing {
+    outline: 2px dashed #93c5fd;
+    outline-offset: 2px;
+    background: #fefce8;
+    border-radius: 4px;
+    padding: 2px 4px;
+    transition: outline 0.15s, background 0.15s;
+}
+[contenteditable="true"].editing:focus {
+    outline: 2px solid #2563eb;
+    background: #eff6ff;
+}
+
+@media (max-width: 640px) {
+    .preview-toolbar { gap: 6px; }
+    .btn-edit-mode, .btn-save-edit {
+        padding: 7px 11px;
+        font-size: 0.78rem;
+        flex: 1;
+    }
+}
