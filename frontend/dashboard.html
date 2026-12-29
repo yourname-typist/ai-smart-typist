@@ -108,7 +108,7 @@
                     </button>
                 </div>
 
-                                <!-- Preview Panel -->
+                <!-- Preview Panel -->
                 <div class="panel">
                     <h2>👁️ Preview
                         <span style="margin-left:auto; font-size:0.72rem; font-weight:600; color:#16a34a; display:flex; align-items:center; gap:6px;">
@@ -292,7 +292,21 @@
             selectedFiles = [];
             modeIsPdf = false;
             activeDocumentId = null;
+            window.__currentDocumentId = null;
             renderPagesList();
+
+            // Hide edit toolbar when no session active
+            const tb = document.getElementById("previewToolbar");
+            if (tb) tb.style.display = "none";
+            const btnSave = document.getElementById("btnSaveEdit");
+            if (btnSave) btnSave.style.display = "none";
+            window.__editMode = false;
+            const btnEdit = document.getElementById("btnEditMode");
+            if (btnEdit) {
+                btnEdit.textContent = "✏️ Edit Mode";
+                btnEdit.classList.remove("active");
+            }
+
             document.getElementById("previewArea").innerHTML = `
                 <div class="empty-state">
                     <div class="icon">📑</div>
@@ -321,6 +335,9 @@
                 }
 
                 activeDocumentId = null;
+                window.__currentDocumentId = null;
+                window.__editMode = false;
+
                 document.getElementById("sessionList").innerHTML =
                     `<div class="session-empty">No sessions yet.<br/>Upload a document to create one.</div>`;
                 document.getElementById("previewArea").innerHTML = `
@@ -328,6 +345,17 @@
                         <div class="icon">🧹</div>
                         <p>All sessions cleared.</p>
                     </div>`;
+
+                const tb = document.getElementById("previewToolbar");
+                if (tb) tb.style.display = "none";
+                const btnSave = document.getElementById("btnSaveEdit");
+                if (btnSave) btnSave.style.display = "none";
+                const btnEdit = document.getElementById("btnEditMode");
+                if (btnEdit) {
+                    btnEdit.textContent = "✏️ Edit Mode";
+                    btnEdit.classList.remove("active");
+                }
+
                 showToast("All sessions reset", "success");
             } catch (err) {
                 showToast("Reset failed: " + err.message, "error");
@@ -336,6 +364,7 @@
 
         async function openSession(documentId) {
             activeDocumentId = documentId;
+            window.__currentDocumentId = documentId;
             const session = await getCurrentSession();
             if (!session) return;
             try {
@@ -369,6 +398,7 @@
                 const uploadResult = await window.uploadDocument(selectedFiles, session);
                 const documentId = uploadResult.document_id;
                 activeDocumentId = documentId;
+                window.__currentDocumentId = documentId;
 
                 btn.textContent = "🧠 Starting OCR job...";
                 const language = document.getElementById("languageSelect").value;
@@ -452,6 +482,7 @@
                     const latest = docs.find(d => d.pages && d.pages.length > 0);
                     if (latest) {
                         activeDocumentId = latest.document_id;
+                        window.__currentDocumentId = latest.document_id;
                         window.renderPreviewBlocks(latest.pages);
                         window.renderSessionsList(docs, activeDocumentId);
                     }
