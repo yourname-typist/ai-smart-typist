@@ -1,5 +1,5 @@
 // ============================================================
-// Process helper — Phase 11c + 12a + 12b.2 (Copy helpers)
+// Process helper — Phase 11c + 12a + 12b.2 + 12b.3.1
 // ============================================================
 
 window.processUploadedDocument = async function (documentId, mode, language, session) {
@@ -62,10 +62,10 @@ window.fetchResult = async function (documentId, session) {
 
 // ============================================================
 // Render structured blocks page-wise (with tabs + copy bar)
+// + data-block-index attributes for inline edit (12b.3.1)
 // ============================================================
 
 window.renderPreviewBlocks = function (pages) {
-    // Save globals for copy helpers
     window.__currentPagesData = pages || [];
     window.__currentPageNumber = 1;
 
@@ -111,22 +111,32 @@ window.renderPreviewBlocks = function (pages) {
         if (!page.blocks || page.blocks.length === 0) {
             content = `<p style="color:#94a3b8;">(empty page)</p>`;
         } else {
-            for (const block of page.blocks) {
+            for (let bIdx = 0; bIdx < page.blocks.length; bIdx++) {
+                const block = page.blocks[bIdx];
                 const align = block.alignment || "left";
                 const alignStyle = `text-align:${align};`;
+
+                // Common data-* attributes for edit
+                const blockAttrs = `
+                    data-block-index="${bIdx}"
+                    data-block-type="${escapeHtml(block.type || 'paragraph')}"
+                    data-block-align="${escapeHtml(align)}"
+                    ${block.level ? `data-block-level="${block.level}"` : ''}
+                    ${block.list_style ? `data-list-style="${escapeHtml(block.list_style)}"` : ''}
+                `;
 
                 if (block.type === "heading") {
                     const level = block.level || 2;
                     const size = level === 1 ? "1.5rem" : level === 2 ? "1.2rem" : "1.05rem";
                     const weight = level === 1 ? "700" : "600";
                     const runsHtml = renderRuns(block.runs || []);
-                    content += `<h${Math.min(level, 6)} style="font-size:${size}; font-weight:${weight}; margin:0.6rem 0 0.4rem; ${alignStyle}">${runsHtml}</h${Math.min(level, 6)}>`;
+                    content += `<h${Math.min(level, 6)} ${blockAttrs} style="font-size:${size}; font-weight:${weight}; margin:0.6rem 0 0.4rem; ${alignStyle}">${runsHtml}</h${Math.min(level, 6)}>`;
 
                 } else if (block.type === "list" || block.type === "list_item") {
                     const items = block.items || [];
                     const style = block.list_style || "unordered";
                     const tag = style === "ordered" ? "ol" : "ul";
-                    let listHtml = `<${tag} style="margin:0.3rem 0 0.6rem 1.6rem; ${alignStyle}">`;
+                    let listHtml = `<${tag} ${blockAttrs} style="margin:0.3rem 0 0.6rem 1.6rem; ${alignStyle}">`;
                     for (const item of items) {
                         listHtml += `<li style="margin:0.15rem 0;">${highlightUncertain(escapeHtml(item))}</li>`;
                     }
@@ -135,7 +145,7 @@ window.renderPreviewBlocks = function (pages) {
 
                 } else if (block.type === "table") {
                     const rows = block.rows || [];
-                    content += `<table style="border-collapse:collapse; width:100%; margin:0.5rem 0;">`;
+                    content += `<table ${blockAttrs} style="border-collapse:collapse; width:100%; margin:0.5rem 0;">`;
                     for (const row of rows) {
                         content += "<tr>";
                         for (const cell of row) {
@@ -147,7 +157,7 @@ window.renderPreviewBlocks = function (pages) {
 
                 } else {
                     const runsHtml = renderRuns(block.runs || []);
-                    content += `<p style="margin:0.4rem 0; line-height:1.55; ${alignStyle}">${runsHtml}</p>`;
+                    content += `<p ${blockAttrs} style="margin:0.4rem 0; line-height:1.55; ${alignStyle}">${runsHtml}</p>`;
                 }
             }
         }
@@ -160,6 +170,16 @@ window.renderPreviewBlocks = function (pages) {
     if (isMulti) {
         const firstTab = area.querySelector(".page-tab");
         if (firstTab) firstTab.classList.add("active");
+    }
+
+    // If edit mode is ON, re-enable contenteditable on the newly rendered blocks
+    if (window.__editMode) {
+        setTimeout(() => {
+            document.querySelectorAll("#previewArea .page-content [data-block-index]").forEach(el => {
+                el.setAttribute("contenteditable", "true");
+                el.classList.add("editing");
+            });
+        }, 50);
     }
 };
 
@@ -277,9 +297,6 @@ window.renderSessionsList = function (docs, activeDocId) {
 // Phase 12b.2 — Copy helpers
 // ============================================================
 
-/**
- * Copy text to clipboard (works on mobile + desktop).
- */
 window.copyTextToClipboard = async function (text) {
     if (!text) return false;
     try {
@@ -302,9 +319,6 @@ window.copyTextToClipboard = async function (text) {
     }
 };
 
-/**
- * Copy the currently visible page's plain text.
- */
 window.copyCurrentPage = async function () {
     const pages = window.__currentPagesData || [];
     const activePageNum = window.__currentPageNumber || 1;
@@ -321,9 +335,6 @@ window.copyCurrentPage = async function () {
     }
 };
 
-/**
- * Copy ALL pages' text combined (with page headers when multi-page).
- */
 window.copyAllPages = async function () {
     const pages = window.__currentPagesData || [];
     if (!pages || pages.length === 0) {
@@ -347,18 +358,14 @@ window.copyAllPages = async function () {
         else showToast("Copy failed", "error");
     }
 };
+
 // ============================================================
-// Phase 12b.3 — Inline Edit Mode + Save
+// Phase 12b.3.1 — Inline Edit Mode + Save
 // ============================================================
 
 window.__editMode = false;
 window.__currentDocumentId = null;
 
-/**
- * Enable/disable edit mode on the preview area.
- * When ON: every block becomes contenteditable.
- * When OFF: back to read-only.
- */
 window.toggleEditMode = function () {
     const pages = window.__currentPagesData || [];
     if (!pages || pages.length === 0) {
@@ -386,7 +393,6 @@ window.toggleEditMode = function () {
         if (typeof showToast === "function") showToast("Edit mode OFF", "info");
     }
 
-    // Update button labels
     const btnEdit = document.getElementById("btnEditMode");
     if (btnEdit) {
         btnEdit.textContent = window.__editMode ? "✏️ Exit Edit" : "✏️ Edit Mode";
@@ -398,10 +404,6 @@ window.toggleEditMode = function () {
     }
 };
 
-/**
- * Collect edited text from all contenteditable blocks on the current page
- * and save via PATCH /api/result/{document_id}/page/{page_number}.
- */
 window.saveEditedPage = async function () {
     if (!window.__editMode) {
         if (typeof showToast === "function") showToast("Enable Edit mode first", "error");
@@ -427,12 +429,10 @@ window.saveEditedPage = async function () {
         return;
     }
 
-    // Collect edited text from each block
     const editedBlocks = [];
     const blockEls = pageContentEl.querySelectorAll("[data-block-index]");
 
     blockEls.forEach(el => {
-        const idx = parseInt(el.getAttribute("data-block-index"), 10);
         const blockType = el.getAttribute("data-block-type");
         const alignAttr = el.getAttribute("data-block-align") || "left";
         const listStyle = el.getAttribute("data-list-style") || null;
@@ -463,7 +463,6 @@ window.saveEditedPage = async function () {
                 rows: rows
             });
         } else {
-            // paragraph
             editedBlocks.push({
                 type: "paragraph",
                 alignment: alignAttr,
@@ -472,7 +471,6 @@ window.saveEditedPage = async function () {
         }
     });
 
-    // Build plain_text from edited blocks
     const plainText = editedBlocks.map(b => {
         if (b.type === "list") return (b.items || []).join("\n");
         if (b.type === "table") return (b.rows || []).map(r => r.join(" | ")).join("\n");
@@ -480,7 +478,6 @@ window.saveEditedPage = async function () {
         return "";
     }).join("\n");
 
-    // Save via PATCH
     try {
         const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/result/" + docId + "/page/" + activePageNum, {
             method: "PATCH",
@@ -503,7 +500,6 @@ window.saveEditedPage = async function () {
 
         if (typeof showToast === "function") showToast(`💾 Page ${activePageNum} saved!`, "success");
 
-        // Refresh result from backend (merge edited blocks back)
         const result = await window.fetchResult(docId, session);
         window.renderPreviewBlocks(result.pages);
 
