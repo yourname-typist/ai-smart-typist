@@ -10,16 +10,6 @@ router = APIRouter()
 
 @router.get("/api/me")
 async def me(user=Depends(get_current_user)):
-    """
-    Returns:
-      {
-        "user": { "id": ..., "email": ..., "full_name": ... },
-        "plan": "free" | "pro" | "business",
-        "pages_used_this_month": int,
-        "pages_limit": int,
-        "subscription_expires_at": iso | null
-      }
-    """
     supabase = get_supabase()
     user_id = user.get("id")
     if not user_id:
@@ -37,14 +27,21 @@ async def me(user=Depends(get_current_user)):
     except Exception as e:
         raise HTTPException(status_code=404, detail=f"Profile not found: {str(e)}")
 
+    plan = (profile.get("plan") or "free").lower()
+    expires = profile.get("subscription_expires_at")
+    used_monthly = int(profile.get("pages_used_this_month") or 0)
+    used_lifetime = int(profile.get("lifetime_free_pages_used") or 0)
+    limit = int(profile.get("pages_limit") or 100)
+
     return {
         "user": {
             "id": user.get("id"),
             "email": user.get("email"),
             "full_name": profile.get("full_name") or "",
         },
-        "plan": profile.get("plan", "free"),
-        "pages_used_this_month": profile.get("pages_used_this_month", 0),
-        "pages_limit": profile.get("pages_limit", 20),
-        "subscription_expires_at": profile.get("subscription_expires_at"),
+        "plan": plan,
+        "pages_used_this_month": used_monthly,
+        "lifetime_free_pages_used": used_lifetime,
+        "pages_limit": limit,
+        "subscription_expires_at": expires,
     }
