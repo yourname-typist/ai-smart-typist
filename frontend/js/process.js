@@ -1,5 +1,5 @@
 // ============================================================
-// Process helper — Phase 11c + 12a
+// Process helper — Phase 11c + 12a + 12b.2 (Copy helpers)
 // ============================================================
 
 window.processUploadedDocument = async function (documentId, mode, language, session) {
@@ -61,15 +61,35 @@ window.fetchResult = async function (documentId, session) {
 };
 
 // ============================================================
-// Render structured blocks page-wise (with tabs)
+// Render structured blocks page-wise (with tabs + copy bar)
 // ============================================================
 
 window.renderPreviewBlocks = function (pages) {
+    // Save globals for copy helpers
+    window.__currentPagesData = pages || [];
+    window.__currentPageNumber = 1;
+
     const area = document.getElementById("previewArea");
     if (!area) return;
+
     if (!pages || pages.length === 0) {
         area.innerHTML = "<div class='empty-state'><p>No text extracted.</p></div>";
         return;
+    }
+
+    // ===== Copy bar =====
+    let copyBar = "";
+    if (pages.length > 1) {
+        copyBar = `
+            <div class="copy-bar">
+                <button class="btn-copy-all" onclick="copyAllPages()">📋 Copy All Pages</button>
+                <button class="btn-copy-page" onclick="copyCurrentPage()">📋 Copy This Page</button>
+            </div>`;
+    } else {
+        copyBar = `
+            <div class="copy-bar">
+                <button class="btn-copy-all" onclick="copyCurrentPage()">📋 Copy Page</button>
+            </div>`;
     }
 
     const isMulti = pages.length > 1;
@@ -135,7 +155,7 @@ window.renderPreviewBlocks = function (pages) {
         pagesHtml += `<div class="page-content" id="page-${page.page_number}" style="${hidden}">${content}</div>`;
     }
 
-    area.innerHTML = tabsHtml + `<div class="pages-container">${pagesHtml}</div>`;
+    area.innerHTML = copyBar + tabsHtml + `<div class="pages-container">${pagesHtml}</div>`;
 
     if (isMulti) {
         const firstTab = area.querySelector(".page-tab");
@@ -155,6 +175,7 @@ function renderRuns(runs) {
 }
 
 window.showPage = function (pageNumber) {
+    window.__currentPageNumber = pageNumber;
     document.querySelectorAll(".page-content").forEach(el => el.style.display = "none");
     document.querySelectorAll(".page-tab").forEach(el => el.classList.remove("active"));
     const el = document.getElementById("page-" + pageNumber);
@@ -186,11 +207,6 @@ window.fetchRecentDocuments = async function (session) {
     return await resp.json();
 };
 
-/**
- * Start a polling loop that calls onUpdate(docs) whenever the signature
- * of the documents list changes (new doc, status change, or new pages).
- * Returns a stop() function.
- */
 window.startLiveSync = function (session, onUpdate, intervalMs = 5000) {
     let lastSignature = "";
     let stopped = false;
@@ -211,7 +227,7 @@ window.startLiveSync = function (session, onUpdate, intervalMs = 5000) {
                 try { await onUpdate(docs); } catch (_) {}
             }
         } catch (e) {
-            // silent — network hiccup or Render sleeping
+            // silent
         }
         if (!stopped) {
             timer = setTimeout(tick, intervalMs);
@@ -226,11 +242,6 @@ window.startLiveSync = function (session, onUpdate, intervalMs = 5000) {
     };
 };
 
-/**
- * Render the sessions sidebar list.
- * @param {Array} docs — documents from /api/documents
- * @param {string|null} activeDocId — currently active session id
- */
 window.renderSessionsList = function (docs, activeDocId) {
     const listDiv = document.getElementById("sessionList");
     if (!listDiv) return;
@@ -260,4 +271,79 @@ window.renderSessionsList = function (docs, activeDocId) {
         `;
     }
     listDiv.innerHTML = html;
+};
+
+// ============================================================
+// Phase 12b.2 — Copy helpers
+// ============================================================
+
+/**
+ * Copy text to clipboard (works on mobile + desktop).
+ */
+window.copyTextToClipboard = async function (text) {
+    if (!text) return false;
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.left = "-9999px";
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+            return ok;
+        }
+    } catch (e) {
+        return false;
+    }
+};
+
+/**
+ * Copy the currently visible page's plain text.
+ */
+window.copyCurrentPage = async function () {
+    const pages = window.__currentPagesData || [];
+    const activePageNum = window.__currentPageNumber || 1;
+    const page = pages.find(p => p.page_number === activePageNum);
+    if (!page) {
+        if (typeof showToast === "function") showToast("No page data to copy", "error");
+        return;
+    }
+    const text = page.plain_text || "";
+    const ok = await window.copyTextToClipboard(text);
+    if (typeof showToast === "function") {
+        if (ok) showToast(`Page ${activePageNum} copied!`, "success");
+        else showToast("Copy failed", "error");
+    }
+};
+
+/**
+ * Copy ALL pages' text combined (with page headers when multi-page).
+ */
+window.copyAllPages = async function () {
+    const pages = window.__currentPagesData || [];
+    if (!pages || pages.length === 0) {
+        if (typeof showToast === "function") showToast("No data to copy", "error");
+        return;
+    }
+
+    let combined = "";
+    for (let i = 0; i < pages.length; i++) {
+        const p = pages[i];
+        if (pages.length > 1) {
+            combined += `\n===== Page ${p.page_number} =====\n\n`;
+        }
+        combined += (p.plain_text || "") + "\n";
+    }
+    combined = combined.trim();
+
+    const ok = await window.copyTextToClipboard(combined);
+    if (typeof showToast === "function") {
+        if (ok) showToast(`All ${pages.length} page(s) copied!`, "success");
+        else showToast("Copy failed", "error");
+    }
 };
