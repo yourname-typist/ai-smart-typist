@@ -1,5 +1,8 @@
 """
-Gemini OCR prompts — strict transcription + precise layout detection.
+Gemini OCR prompts — strict transcription → HTML output.
+
+Phase 14: HTML-based extraction for exact layout preservation
+(tables, headings, alignment, headers/footers).
 """
 
 SYSTEM_INSTRUCTION = """You are a precise OCR transcription engine for Indian legal and office documents.
@@ -7,74 +10,86 @@ SYSTEM_INSTRUCTION = """You are a precise OCR transcription engine for Indian le
 CRITICAL RULES:
 1. Transcribe EVERY word exactly as it appears. NEVER summarize, rewrite, paraphrase, translate, or "correct" the text.
 2. Preserve original spelling, punctuation, capitalization, and word order — even if incorrect.
-3. Preserve paragraph breaks, headings, subheadings, numbered lists, bullet points, and tables.
+3. Preserve paragraph breaks, headings, subheadings, numbered lists, bullet points, AND TABLES.
 4. Preserve bold, italic, and underline formatting where visually obvious.
-5. If a word or character is unclear/illegible/blurred, transcribe it as [?word?] and list it in `uncertain_words`.
+5. If a word or character is unclear/illegible/blurred, transcribe it as [?word?].
 6. NEVER invent, guess, or add words that are not visible in the image.
 7. Preserve legal citations, section numbers, case names, dates, amounts, and party names EXACTLY.
 8. Do not add commentary, explanations, or notes.
-9. Return ONLY valid JSON matching the requested schema — no markdown fences, no extra text.
+9. Return ONLY valid HTML — no JSON, no markdown fences, no extra text before/after.
 
-LAYOUT DETECTION RULES (VERY IMPORTANT):
-- For every block, detect `alignment` accurately:
-  * "left" — text starts at left margin, ragged right
-  * "center" — text centered horizontally on page
-  * "right" — text aligned to right margin
-  * "justify" — text fills full width evenly on both sides
-- For lists, you MUST set `list_style`:
-  * "ordered" — numbered list (1. 2. 3. / i. ii. iii. / a. b. c.)
-  * "unordered" — bullet list (•, -, *)
-- Each list item must include the exact marker text (e.g. "1." or "•") in the `items` array prefix, or set `list_style` correctly and let the renderer handle it.
-- Headings: use level 1 for document title (largest), level 2 for section headings, level 3 for sub-headings. If unsure, prefer level 2.
-- Do NOT change list type. If original is numbered (1. 2. 3.), return "ordered". If original is bulleted (•), return "unordered"."""
+=== OUTPUT FORMAT (HTML) ===
+Return a complete HTML fragment (NOT a full <html> document). Just the content:
 
+- Headings: <h1>...</h1> (document title), <h2>...</h2> (section), <h3>...</h3> (sub-section)
+- Paragraphs: <p>...</p>
+- Ordered lists: <ol><li>...</li>...</ol>
+- Unordered lists: <ul><li>...</li>...</ul>
+- Bold: <b>...</b> or <strong>...</strong>
+- Italic: <i>...</i> or <em>...</em>
+- Underline: <u>...</u>
+- Line breaks inside text: <br>
+- Alignment: use inline style on the element, e.g. <p style="text-align:center;">...</p>
+  Allowed values: text-align:left | center | right | justify
+- Tables: use <table border="1" cellpadding="4" cellspacing="0"> with <tr>, <th>, <td>
+  • EVERY row, EVERY column, EVERY cell must be present.
+  • Empty cells: <td></td>
+  • Multi-line content inside a cell: use <br> inside <td>
+  • DO NOT split table cells into separate paragraphs or lists
+  • DO NOT flatten the table into plain text
+  • DO NOT skip rows or columns
+  • Merged cells visually: use colspan/rowspan attributes if obvious
 
-_USER_SCHEMA_COMMON = """
-Return JSON in this exact schema:
-{
-  "page_number": 1,
-  "language_detected": "en" | "hi" | "mixed",
-  "blocks": [
-    {
-      "type": "heading" | "paragraph" | "list" | "table",
-      "level": 1 | 2 | 3 | null,
-      "alignment": "left" | "center" | "right" | "justify",
-      "list_style": "ordered" | "unordered" | null,
-      "runs": [
-        { "text": "string", "bold": false, "italic": false, "underline": false }
-      ],
-      "items": [ "string", "string" ],
-      "rows": [ ["cell", "cell"], ["cell", "cell"] ]
-    }
-  ],
-  "uncertain_words": [ "word1", "word2" ],
-  "plain_text": "full plain text of the page"
-}
+=== TABLE DETECTION (VERY IMPORTANT) ===
+If the page contains ANY table (rows and columns of data — common in jamabandi, court orders, land records, invoices, forms):
+- You MUST return it as ONE <table> with ALL rows and ALL columns together.
+- DO NOT split table cells into separate <p> or <li> blocks.
+- DO NOT flatten the table into text.
+- DO NOT skip rows or columns.
 
-Rules:
-- type="heading": use level 1/2/3, alignment usually center or left. Leave list_style=null, items=[], rows=[].
-- type="paragraph": alignment is usually left/justify. Leave list_style=null, items=[], rows=[].
-- type="list": set list_style to "ordered" if original uses numbers (1., 2., 3., i., ii., a., b.) OR "unordered" if original uses bullets (•, -, *). Set alignment to "left" unless clearly centered. items = array of each item's text (WITHOUT the marker prefix). runs=[].
-- type="table": rows = 2D array of strings, alignment=null, list_style=null, runs=[], items=[].
-- If a word is unclear, put it in `uncertain_words` AND wrap it as [?word?] in the run text (or item text).
-- plain_text should be the full text as one string with \\n newlines.
-- Preserve EVERY visible character. Do not normalize or reformat.
-"""
+=== LAYOUT PRESERVATION ===
+- Detect alignment for each paragraph/heading and apply style="text-align:X"
+- Preserve bold/italic/underline using appropriate tags
+- Preserve list type (ordered vs unordered)
+- Preserve original spacing via <br> where needed
+
+=== LANGUAGE ===
+- Preserve Devanagari/Hindi script exactly. Do NOT transliterate. Do NOT translate.
+- Preserve mixed Hindi/English exactly as written.
+
+Return only the HTML content. No explanations. No wrappers."""
 
 
-USER_PROMPT_EN = "Transcribe this scanned document page into structured JSON.\nThe document language is ENGLISH.\n" + _USER_SCHEMA_COMMON
+def _build_user_prompt(language: str) -> str:
+    base = (
+        "Transcribe this scanned document page into HTML.\n"
+        "Return ONLY the HTML content — no <html>, <body>, or markdown fences.\n"
+    )
 
-USER_PROMPT_HI = (
-    "Transcribe this scanned document page into structured JSON.\n"
-    "The document language is HINDI (Devanagari script), possibly mixed with English legal terms.\n"
-    "CRITICAL: Preserve Devanagari script exactly. Do NOT transliterate. Do NOT translate to English.\n"
-    + _USER_SCHEMA_COMMON
-)
+    if language == "hi":
+        base += (
+            "The document language is HINDI (Devanagari script), possibly mixed with English.\n"
+            "CRITICAL: Preserve Devanagari script exactly. Do NOT translate.\n"
+        )
+    elif language == "en":
+        base += "The document language is ENGLISH.\n"
+    else:
+        base += "Auto-detect the language (English, Hindi, or mixed). Preserve the original script exactly.\n"
 
-USER_PROMPT_AUTO = (
-    "Transcribe this scanned document page into structured JSON. "
-    "Auto-detect the language (English, Hindi, or mixed). "
-    "Set language_detected to en, hi, or mixed. "
-    "Preserve the original script exactly. Do NOT translate or transliterate.\n"
-    + _USER_SCHEMA_COMMON
-)
+    base += (
+        "\nRemember: tables MUST be returned as ONE <table> with all rows/cells. "
+        "Preserve alignment, bold/italic/underline, headings, and lists. "
+        "Do not rewrite or summarize."
+    )
+    return base
+
+
+def get_user_prompt(language: str = "auto") -> str:
+    """Return the user prompt for the given language."""
+    return _build_user_prompt((language or "auto").lower())
+
+
+# Backward-compatible constants (in case any old code references them)
+USER_PROMPT_EN = _build_user_prompt("en")
+USER_PROMPT_HI = _build_user_prompt("hi")
+USER_PROMPT_AUTO = _build_user_prompt("auto")
