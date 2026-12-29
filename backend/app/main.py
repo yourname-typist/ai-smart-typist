@@ -6,6 +6,7 @@ from app.routers import me as me_router
 from app.routers import upload as upload_router
 from app.routers import process as process_router
 from app.routers import export as export_router
+from app.routers import payments as payments_router
 
 settings = get_settings()
 
@@ -28,6 +29,7 @@ app.include_router(me_router.router)
 app.include_router(upload_router.router)
 app.include_router(process_router.router)
 app.include_router(export_router.router)
+app.include_router(payments_router.router)
 
 
 @app.get("/api/health")
