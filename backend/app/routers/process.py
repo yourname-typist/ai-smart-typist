@@ -1,11 +1,14 @@
 """
 /api/process — trigger background OCR on an uploaded document.
 
-Phase 17b: Bonus pages in usage check + referral bonus award on first process.
+Phase 20.3: Rate limiting
+Phase 20.4: Cleanup endpoint (24h+ old files)
+Phase 17b: Bonus pages in usage check + referral bonus award on first process
 """
 import asyncio
 import logging
-from datetime import datetime, timezone
+import os
+from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from pydantic import BaseModel
@@ -15,6 +18,7 @@ from app.services.supabase_service import get_supabase, get_storage_bucket
 from app.services.gemini_service import extract_page_from_image
 from app.services.pdf_to_images import pdf_to_page_images
 from app.services.job_service import create_job, update_job, get_job
+from app.utils.rate_limit import check_rate_limit
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -67,7 +71,7 @@ def _check_usage_limit(profile: dict, needed_pages: int):
             )
         return "monthly"
     else:
-        free_limit = 100 + bonus  # Base 100 + referral bonus
+        free_limit = 100 + bonus
         remaining = free_limit - used_lifetime
         if needed_pages > remaining:
             raise HTTPException(
@@ -92,6 +96,9 @@ async def process_document(
     user_id = user.get("id")
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid user")
+
+    # ============ RATE LIMIT (Phase 20.3) ============
+    check_rate_limit(user_id, max_requests=15, window_seconds=60, endpoint="process")
 
     supabase = get_supabase()
 
@@ -489,3 +496,76 @@ async def delete_all_documents(user=Depends(get_current_user)):
         pass
 
     return {"deleted": len(docs), "status": "ok"}
+
+
+# ============================================================
+# Phase 20.4 — Cleanup old files (24h+)
+# ============================================================
+
+@router.post("/api/admin/cleanup-old-files")
+async def cleanup_old_files(user=Depends(get_current_user)):
+    """
+    Delete documents (sessions) older than 24 hours.
+    Deletes: documents + ocr_pages + jobs + storage files.
+    Admin or cron can call this.
+    """
+    # Verify admin
+    admin_emails_raw = os.getenv("ADMIN_EMAILS", "")
+    admin_emails = [e.strip().lower() for e in admin_emails_raw.split(",") if e.strip()]
+    user_email = (user.get("email") or "").lower()
+    if not user_email or user_email not in admin_emails:
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    supabase = get_supabase()
+    bucket = get_storage_bucket()
+
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+
+    try:
+        old_docs_resp = (
+            supabase.table("documents")
+            .select("id, storage_path, storage_paths, created_at")
+            .lt("created_at", cutoff)
+            .execute()
+        )
+        old_docs = old_docs_resp.data or []
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not fetch old documents: {str(e)}")
+
+    if not old_docs:
+        return {"deleted_documents": 0, "deleted_files": 0, "status": "nothing_to_clean"}
+
+    # Collect files
+    files_to_remove = []
+    for d in old_docs:
+        if d.get("storage_path"):
+            files_to_remove.append(d["storage_path"])
+        if d.get("storage_paths"):
+            files_to_remove.extend(d["storage_paths"])
+
+    deleted_files = 0
+    if files_to_remove:
+        try:
+            supabase.storage.from_(bucket).remove(files_to_remove)
+            deleted_files = len(files_to_remove)
+        except Exception as e:
+            logger.error(f"[CLEANUP] Storage remove failed: {str(e)}")
+
+    doc_ids = [d["id"] for d in old_docs]
+    try:
+        supabase.table("documents").delete().in_("id", doc_ids).execute()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not delete documents: {str(e)}")
+
+    try:
+        supabase.table("jobs").delete().in_("document_id", doc_ids).execute()
+    except Exception:
+        pass
+
+    logger.info(f"[CLEANUP] Deleted {len(old_docs)} docs + {deleted_files} files")
+
+    return {
+        "deleted_documents": len(old_docs),
+        "deleted_files": deleted_files,
+        "status": "cleaned",
+    }
