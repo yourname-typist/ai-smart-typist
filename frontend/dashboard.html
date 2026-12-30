@@ -143,6 +143,18 @@
                         <button class="btn-download-docx" id="btnDownloadDocx" onclick="downloadDocx('a4')">💾 A4 DOCX</button>
                         <button class="btn-download-replica" id="btnDownloadReplica" onclick="downloadDocx('replica')">📐 Replica DOCX</button>
                     </div>
+
+                    <!-- Upload progress bar (Phase 20) -->
+                    <div id="uploadProgressBar" style="display:none; margin-bottom: 14px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:0.85rem;">
+                            <span id="uploadProgressLabel" style="color:#0a3d62; font-weight:600;">Uploading...</span>
+                            <span id="uploadProgressPercent" style="color:#2563eb; font-weight:700;">0%</span>
+                        </div>
+                        <div style="height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+                            <div id="uploadProgressFill" style="height:100%; width:0%; background:linear-gradient(90deg,#0a3d62,#2563eb); border-radius:999px; transition: width 0.2s;"></div>
+                        </div>
+                    </div>
+
                     <div class="empty-state" id="previewArea">
                         <div class="icon">📑</div>
                         <p>Add pages and click "Process All Pages"<br/>to see extracted text here.</p>
@@ -179,7 +191,6 @@
                 document.getElementById("statName").textContent = data.user.full_name || "—";
                 document.getElementById("statPlan").textContent = (data.plan || "free").toUpperCase();
 
-                // Plan-aware usage display
                 const plan = (data.plan || "free").toLowerCase();
                 const expires = data.subscription_expires_at;
                 const isExpired = expires ? new Date(expires) < new Date() : false;
@@ -201,7 +212,6 @@
                         ? new Date(data.subscription_expires_at).toLocaleDateString()
                         : "—";
 
-                // Show upgrade banner for free users
                 try {
                     const banner = document.getElementById("upgradeBanner");
                     if (banner) {
@@ -209,7 +219,6 @@
                     }
                 } catch (_) {}
 
-                // Update Refer & Earn card
                 try {
                     const rc = data.referral_code || "";
                     const rcount = data.referral_count || 0;
@@ -447,7 +456,28 @@
 
             try {
                 btn.textContent = "⏳ Uploading...";
+
+                // Show upload progress bar
+                const progressBar = document.getElementById("uploadProgressBar");
+                const progressFill = document.getElementById("uploadProgressFill");
+                const progressLabel = document.getElementById("uploadProgressLabel");
+                const progressPercent = document.getElementById("uploadProgressPercent");
+                if (progressBar) progressBar.style.display = "block";
+
+                // Set upload progress callback
+                window.__uploadProgressCallback = (pct, msg) => {
+                    if (progressFill) progressFill.style.width = pct + "%";
+                    if (progressLabel) progressLabel.textContent = msg || "Uploading...";
+                    if (progressPercent) progressPercent.textContent = pct + "%";
+                    btn.textContent = `⏳ ${msg || "Uploading"} ${pct}%`;
+                };
+
                 const uploadResult = await window.uploadDocument(selectedFiles, session);
+                window.__uploadProgressCallback = null;
+
+                // Hide progress bar
+                if (progressBar) progressBar.style.display = "none";
+
                 const documentId = uploadResult.document_id;
                 activeDocumentId = documentId;
                 window.__currentDocumentId = documentId;
@@ -493,7 +523,6 @@
                 window.renderPreviewBlocks(result.pages);
                 showToast("✅ Extraction complete!", "success");
 
-                // Refresh usage stats after processing
                 try {
                     const sessionNow = await getCurrentSession();
                     if (sessionNow) await loadProfile(sessionNow);
@@ -506,6 +535,11 @@
             } catch (err) {
                 showToast("Processing failed: " + err.message, "error");
                 preview.innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>${escapeHtml(err.message)}</p></div>`;
+
+                // Hide progress bar on error
+                const progressBar = document.getElementById("uploadProgressBar");
+                if (progressBar) progressBar.style.display = "none";
+                window.__uploadProgressCallback = null;
 
                 try {
                     const sessionNow = await getCurrentSession();
@@ -586,7 +620,6 @@
             document.getElementById("galleryInput").addEventListener("change", (e) => addFiles(e.target.files));
             document.getElementById("pdfInput").addEventListener("change", (e) => addFiles(e.target.files));
 
-            // Live sync
             window.startLiveSync(session, (docs) => {
                 window.__lastDocs = docs;
                 window.renderSessionsList(docs, activeDocumentId);
