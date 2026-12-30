@@ -26,6 +26,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+# ============ SECURITY HEADERS (Phase 20.5) ============
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
 app.include_router(me_router.router)
 app.include_router(upload_router.router)
 app.include_router(process_router.router)
