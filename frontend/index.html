@@ -1,161 +1,615 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>AI Smart Typist — Scan Anything. Extract Everything.</title>
-<style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-    font-family: 'Segoe UI', -apple-system, Tahoma, sans-serif;
-    background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%);
-    color: #1e293b;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    padding: 1rem;
-    text-align: center;
-}
-.card {
-    background: #fff;
-    border-radius: 20px;
-    padding: 3rem 2.5rem;
-    box-shadow: 0 10px 40px rgba(10, 61, 98, 0.12);
-    max-width: 560px;
-    width: 100%;
-}
-.badge {
-    display: inline-block;
-    background: #dbeafe;
-    color: #1e40af;
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin-bottom: 1.25rem;
-}
-h1 {
-    color: #0a3d62;
-    font-size: 2rem;
-    margin-bottom: 0.75rem;
-}
-.tagline {
-    color: #475569;
-    font-size: 1.05rem;
-    line-height: 1.5;
-    margin-bottom: 1.5rem;
-}
-.features {
-    text-align: left;
-    background: #f8fafc;
-    border-radius: 12px;
-    padding: 16px 20px;
-    margin-bottom: 1.5rem;
-}
-.features p {
-    color: #475569;
-    font-size: 0.9rem;
-    margin: 6px 0;
-    line-height: 1.4;
-}
-.features strong { color: #0a3d62; }
-.btn-row {
-    margin-top: 1.5rem;
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    flex-wrap: wrap;
-}
-.btn {
-    padding: 12px 24px;
-    border-radius: 8px;
-    text-decoration: none;
-    font-weight: 600;
-    color: #fff;
-    display: inline-block;
-    transition: transform 0.15s, box-shadow 0.2s;
-}
-.btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
-}
-.btn-login { background: #0a3d62; }
-.btn-signup { background: #2563eb; }
-.btn-pricing { background: #16a34a; }
-.status {
-    font-size: 0.85rem;
-    color: #64748b;
-    border-top: 1px solid #e2e8f0;
-    padding-top: 1.25rem;
-    margin-top: 1.5rem;
-}
-footer {
-    margin-top: 24px;
-    text-align: center;
-    font-size: 0.82rem;
-    color: #64748b;
-    padding: 16px;
-    width: 100%;
-    max-width: 560px;
-}
-footer a {
-    color: #2563eb;
-    text-decoration: none;
-    margin: 0 6px;
-    font-weight: 500;
-}
-footer a:hover {
-    text-decoration: underline;
-}
-footer p {
-    margin: 4px 0;
-}
-@media (max-width: 500px) {
-    .card { padding: 2rem 1.5rem; }
-    h1 { font-size: 1.6rem; }
-    .tagline { font-size: 0.95rem; }
-    .btn-row { flex-direction: column; }
-    .btn { width: 100%; }
-}
-</style>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Smart Typist — Scan Anything. Extract Everything. Type Without Repeating.</title>
+    <meta name="description" content="AI-powered document scanning and DOCX reconstruction for Indian typists, lawyers, and clerks. Convert scanned PDFs and images into editable Word documents in seconds. Hindi + English support." />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Segoe UI', -apple-system, Tahoma, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+        a { color: #2563eb; text-decoration: none; }
+
+        /* ============ NAVBAR ============ */
+        .navbar {
+            position: sticky;
+            top: 0;
+            background: #0a3d62;
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(10, 61, 98, 0.2);
+            z-index: 100;
+        }
+        .navbar .brand { font-size: 1.25rem; font-weight: 700; }
+        .navbar .brand span { color: #7dd3fc; }
+        .navbar .nav-links { display: flex; gap: 16px; align-items: center; }
+        .navbar .nav-links a {
+            color: #fff;
+            font-size: 0.9rem;
+            padding: 6px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+        .navbar .nav-links a:hover { background: rgba(255, 255, 255, 0.15); }
+        .navbar .btn-login {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .navbar .btn-signup {
+            background: #16a34a;
+            border: 1px solid #16a34a;
+        }
+
+        /* ============ HERO ============ */
+        .hero {
+            background: linear-gradient(135deg, #0a3d62 0%, #1e40af 50%, #2563eb 100%);
+            color: #fff;
+            padding: 80px 24px;
+            text-align: center;
+        }
+        .hero-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 16px;
+            line-height: 1.2;
+        }
+        .hero .tagline {
+            font-size: 1.25rem;
+            opacity: 0.95;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+        .hero .subtitle {
+            font-size: 1rem;
+            opacity: 0.85;
+            max-width: 600px;
+            margin: 0 auto 32px;
+        }
+        .hero-cta {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn-hero {
+            padding: 14px 32px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            transition: transform 0.15s, box-shadow 0.2s;
+        }
+        .btn-hero:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        .btn-hero-primary {
+            background: #fff;
+            color: #0a3d62;
+        }
+        .btn-hero-secondary {
+            background: #16a34a;
+            color: #fff;
+        }
+        .btn-hero-outline {
+            background: transparent;
+            color: #fff;
+            border: 2px solid #fff;
+        }
+
+        /* ============ STATS BAR ============ */
+        .stats-bar {
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 24px 24px;
+        }
+        .stats-bar-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 24px;
+            text-align: center;
+        }
+        .stat-item .number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #0a3d62;
+        }
+        .stat-item .label {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        /* ============ SECTION ============ */
+        .section {
+            padding: 80px 24px;
+        }
+        .section-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .section-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        .section-header h2 {
+            font-size: 2.2rem;
+            color: #0a3d62;
+            margin-bottom: 12px;
+        }
+        .section-header p {
+            color: #64748b;
+            font-size: 1.05rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* ============ FEATURES GRID ============ */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .feature-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 28px 24px;
+            box-shadow: 0 4px 20px rgba(10, 61, 98, 0.08);
+            border-top: 4px solid #2563eb;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(10, 61, 98, 0.15);
+        }
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 14px;
+            display: block;
+        }
+        .feature-card h3 {
+            color: #0a3d62;
+            font-size: 1.15rem;
+            margin-bottom: 8px;
+        }
+        .feature-card p {
+            color: #475569;
+            font-size: 0.92rem;
+            line-height: 1.55;
+        }
+
+        /* ============ HOW IT WORKS ============ */
+        .how-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+        }
+        .how-step {
+            background: #fff;
+            border-radius: 16px;
+            padding: 28px 24px;
+            box-shadow: 0 4px 20px rgba(10, 61, 98, 0.08);
+            text-align: center;
+            position: relative;
+        }
+        .how-num {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #0a3d62, #2563eb);
+            color: #fff;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            font-weight: 800;
+            margin-bottom: 14px;
+        }
+        .how-step h3 {
+            color: #0a3d62;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+        .how-step p {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        /* ============ PRICING PREVIEW ============ */
+        .pricing-preview {
+            background: #f1f5f9;
+        }
+        .pricing-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+        .price-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 28px 24px;
+            box-shadow: 0 4px 20px rgba(10, 61, 98, 0.08);
+            text-align: center;
+            border: 2px solid transparent;
+        }
+        .price-card.featured {
+            border-color: #2563eb;
+            position: relative;
+        }
+        .price-card.featured::before {
+            content: "MOST POPULAR";
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2563eb;
+            color: #fff;
+            padding: 3px 12px;
+            border-radius: 999px;
+            font-size: 0.65rem;
+            font-weight: 700;
+        }
+        .price-card h3 {
+            color: #0a3d62;
+            font-size: 1.15rem;
+            margin-bottom: 8px;
+        }
+        .price-card .price {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #0a3d62;
+            margin-bottom: 4px;
+        }
+        .price-card .price span {
+            font-size: 0.9rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+        .price-card .price-desc {
+            color: #64748b;
+            font-size: 0.85rem;
+            margin: 8px 0 16px;
+        }
+        .pricing-cta {
+            text-align: center;
+        }
+        .btn-view-pricing {
+            display: inline-block;
+            background: linear-gradient(135deg, #0a3d62, #2563eb);
+            color: #fff;
+            padding: 14px 32px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        /* ============ FAQ ============ */
+        .faq-list {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        details {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 12px rgba(10, 61, 98, 0.06);
+            cursor: pointer;
+        }
+        details summary {
+            font-weight: 600;
+            color: #0a3d62;
+            font-size: 1rem;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        details summary::after {
+            content: "＋";
+            font-size: 1.3rem;
+            color: #2563eb;
+        }
+        details[open] summary::after { content: "−"; }
+        details p {
+            color: #475569;
+            font-size: 0.92rem;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        /* ============ CTA SECTION ============ */
+        .cta-section {
+            background: linear-gradient(135deg, #0a3d62, #2563eb);
+            color: #fff;
+            padding: 80px 24px;
+            text-align: center;
+        }
+        .cta-section h2 {
+            font-size: 2.2rem;
+            margin-bottom: 12px;
+        }
+        .cta-section p {
+            font-size: 1.05rem;
+            opacity: 0.9;
+            margin-bottom: 32px;
+        }
+
+        /* ============ FOOTER ============ */
+        footer {
+            background: #0a3d62;
+            color: #94a3b8;
+            padding: 40px 24px 24px;
+            text-align: center;
+        }
+        footer .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        footer .footer-links a {
+            color: #cbd5e1;
+            font-size: 0.9rem;
+        }
+        footer .footer-links a:hover { color: #fff; }
+        footer .footer-copy {
+            font-size: 0.82rem;
+            opacity: 0.7;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* ============ RESPONSIVE ============ */
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2rem; }
+            .hero .tagline { font-size: 1rem; }
+            .section-header h2 { font-size: 1.6rem; }
+            .hero { padding: 60px 16px; }
+            .section { padding: 60px 16px; }
+            .navbar .nav-links a { padding: 4px 8px; font-size: 0.82rem; }
+            .btn-hero { padding: 12px 20px; font-size: 0.9rem; }
+        }
+        @media (max-width: 500px) {
+            .navbar { padding: 12px 16px; }
+            .navbar .brand { font-size: 1rem; }
+            .navbar .nav-links { gap: 6px; }
+            .navbar .nav-links a { font-size: 0.75rem; padding: 4px 8px; }
+            .hero h1 { font-size: 1.7rem; }
+            .hero .tagline { font-size: 0.9rem; }
+            .hero-cta { flex-direction: column; align-items: stretch; }
+        }
+    </style>
 </head>
 <body>
 
-<div class="card">
-    <span class="badge">✨ Now Live</span>
-    <h1>AI Smart Typist</h1>
-    <p class="tagline">Scan Anything. Extract Everything. Type Without Repeating.</p>
+    <!-- ============ NAVBAR ============ -->
+    <header class="navbar">
+        <div class="brand">AI <span>Smart</span> Typist</div>
+        <nav class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#how">How it works</a>
+            <a href="pricing.html">Pricing</a>
+            <a href="login.html" class="btn-login">Login</a>
+            <a href="signup.html" class="btn-signup">Sign Up Free</a>
+        </nav>
+    </header>
 
-    <div class="features">
-        <p><strong>✅ AI OCR</strong> — English & Hindi, printed & handwritten</p>
-        <p><strong>📐 Exact Replica + A4</strong> — Preserves tables, headings, alignment</p>
-        <p><strong>📱 Mobile + PC Live Sync</strong> — Capture on phone, edit on desktop</p>
-        <p><strong>📄 DOCX Download</strong> — Editable Word files in one click</p>
-        <p><strong>⚖️ Legal Documents</strong> — Petitions, affidavits, court orders</p>
-    </div>
+    <!-- ============ HERO ============ -->
+    <section class="hero">
+        <span class="hero-badge">✨ Now Live — Free 100 Pages</span>
+        <h1>Scan Anything. Extract Everything.<br/>Type Without Repeating.</h1>
+        <p class="tagline">AI-powered document scanning → editable MS Word files in seconds</p>
+        <p class="subtitle">Built for Indian typists, lawyers, court clerks, and office workers. Support for Hindi & English, tables, headings, and legal formatting.</p>
+        <div class="hero-cta">
+            <a href="signup.html" class="btn-hero btn-hero-primary">🚀 Start Free — 100 Pages</a>
+            <a href="pricing.html" class="btn-hero btn-hero-outline">💰 See Pricing</a>
+        </div>
+    </section>
 
-    <div class="btn-row">
-        <a href="login.html" class="btn btn-login">Login</a>
-        <a href="signup.html" class="btn btn-signup">Sign Up</a>
-        <a href="pricing.html" class="btn btn-pricing">Pricing</a>
-    </div>
+    <!-- ============ STATS BAR ============ -->
+    <section class="stats-bar">
+        <div class="stats-bar-inner">
+            <div class="stat-item">
+                <div class="number">21+</div>
+                <div class="label">Pages processed in seconds</div>
+            </div>
+            <div class="stat-item">
+                <div class="number">95%+</div>
+                <div class="label">OCR accuracy (printed text)</div>
+            </div>
+            <div class="stat-item">
+                <div class="number">2</div>
+                <div class="label">Output modes (Replica + A4)</div>
+            </div>
+            <div class="stat-item">
+                <div class="number">₹0</div>
+                <div class="label">To get started</div>
+            </div>
+        </div>
+    </section>
 
-    <p class="status">Free plan: 100 pages lifetime • Pro ₹299/month • Business ₹999/month</p>
-</div>
+    <!-- ============ FEATURES ============ -->
+    <section class="section" id="features">
+        <div class="section-inner">
+            <div class="section-header">
+                <h2>Everything You Need</h2>
+                <p>Built for real-world Indian document workflows — legal, government, and office</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <span class="feature-icon">🤖</span>
+                    <h3>AI-Powered OCR</h3>
+                    <p>Google Gemini Vision reads Hindi and English — printed documents, tables, headings, and legal citations accurately.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">📐</span>
+                    <h3>Exact Replica Mode</h3>
+                    <p>Preserves layout, headings, tables, alignment, bold/italic, and formatting as close as possible to the original.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">📄</span>
+                    <h3>Professional A4 Mode</h3>
+                    <p>Extract exact words, reformat into clean A4 with professional typography — ready to edit in MS Word.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">📱</span>
+                    <h3>Mobile + PC Live Sync</h3>
+                    <p>Capture on phone, edit on desktop. Sessions sync automatically every 5 seconds across devices.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">⚖️</span>
+                    <h3>Legal Document Ready</h3>
+                    <p>Petitions, affidavits, writ petitions, court orders, vakalatnamas — preserves legal text exactly without rewriting.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">💾</span>
+                    <h3>Copy + DOCX Download</h3>
+                    <p>Copy rich HTML (paste in Word with formatting intact) OR download editable DOCX — both A4 and Replica modes.</p>
+                </div>
+            </div>
+        </div>
+    </section>
 
-<footer>
-    <p>© 2026 AI Smart Typist. All rights reserved.</p>
-    <p>
-        <a href="terms.html">Terms & Conditions</a> ·
-        <a href="privacy.html">Privacy Policy</a> ·
-        <a href="refund.html">Refund Policy</a> ·
-        <a href="pricing.html">Pricing</a>
-    </p>
-</footer>
+    <!-- ============ HOW IT WORKS ============ -->
+    <section class="section" id="how" style="background: #f1f5f9;">
+        <div class="section-inner">
+            <div class="section-header">
+                <h2>How It Works</h2>
+                <p>Three simple steps — from scanned document to editable Word file</p>
+            </div>
+            <div class="how-grid">
+                <div class="how-step">
+                    <div class="how-num">1</div>
+                    <h3>Upload Document</h3>
+                    <p>Take a photo with your phone, upload from gallery, or pick a PDF. Up to 100 images per batch.</p>
+                </div>
+                <div class="how-step">
+                    <div class="how-num">2</div>
+                    <h3>AI Extracts Text</h3>
+                    <p>Gemini Vision reads each page. Preserves tables, headings, alignment, and legal formatting.</p>
+                </div>
+                <div class="how-step">
+                    <div class="how-num">3</div>
+                    <h3>Download / Copy</h3>
+                    <p>Copy rich HTML to paste in MS Word OR download editable DOCX (A4 or Replica mode).</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ PRICING PREVIEW ============ -->
+    <section class="section pricing-preview">
+        <div class="section-inner">
+            <div class="section-header">
+                <h2>Simple, Fair Pricing</h2>
+                <p>Start free. Upgrade anytime. No hidden charges.</p>
+            </div>
+            <div class="pricing-cards">
+                <div class="price-card">
+                    <h3>Free</h3>
+                    <div class="price">₹0</div>
+                    <div class="price-desc">100 pages lifetime — no credit card</div>
+                </div>
+                <div class="price-card featured">
+                    <h3>Pro</h3>
+                    <div class="price">₹299<span>/month</span></div>
+                    <div class="price-desc">300 pages/month · Priority</div>
+                </div>
+                <div class="price-card">
+                    <h3>Business</h3>
+                    <div class="price">₹999<span>/month</span></div>
+                    <div class="price-desc">2000 pages/month · Bulk</div>
+                </div>
+            </div>
+            <div class="pricing-cta">
+                <a href="pricing.html" class="btn-view-pricing">See Full Pricing →</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="section" id="faq">
+        <div class="section-inner">
+            <div class="section-header">
+                <h2>Frequently Asked Questions</h2>
+            </div>
+            <div class="faq-list">
+                <details>
+                    <summary>Is my document safe?</summary>
+                    <p>Yes. Documents are stored temporarily (24 hours) and auto-deleted. We never use your documents for AI training. All API keys are stored securely on the backend — never exposed to the frontend.</p>
+                </details>
+                <details>
+                    <summary>Does it support Hindi?</summary>
+                    <p>Yes — full Devanagari support. Hindi text, matras, and mixed Hindi/English legal documents are preserved exactly without translation or transliteration.</p>
+                </details>
+                <details>
+                    <summary>Can I edit the extracted text?</summary>
+                    <p>Yes. Download DOCX (A4 or Replica) and edit in MS Word — everything is fully editable. Or use "Copy" to paste rich formatted HTML into Word directly.</p>
+                </details>
+                <details>
+                    <summary>What about tables and legal formatting?</summary>
+                    <p>Tables, headings, alignment, bold/italic/underline — all preserved. Our AI is specifically tuned for Indian legal documents (petitions, affidavits, court orders, etc.).</p>
+                </details>
+                <details>
+                    <summary>How accurate is OCR?</summary>
+                    <p>95%+ accuracy on printed text (Hindi + English). Handwritten text is also supported but accuracy varies. Any unclear words are marked for your manual review.</p>
+                </details>
+                <details>
+                    <summary>What are the limits?</summary>
+                    <p>Free plan: 100 pages lifetime. Pro: 300 pages/month. Business: 2000 pages/month. Upgrade anytime from your dashboard.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ CTA SECTION ============ -->
+    <section class="cta-section">
+        <h2>Ready to Save Hours on Typing?</h2>
+        <p>Get started with 100 free pages — no credit card required</p>
+        <div class="hero-cta">
+            <a href="signup.html" class="btn-hero btn-hero-primary">🚀 Sign Up Free</a>
+            <a href="login.html" class="btn-hero btn-hero-outline">Login</a>
+        </div>
+    </section>
+
+    <!-- ============ FOOTER ============ -->
+    <footer>
+        <div class="footer-links">
+            <a href="pricing.html">Pricing</a>
+            <a href="terms.html">Terms & Conditions</a>
+            <a href="privacy.html">Privacy Policy</a>
+            <a href="refund.html">Refund Policy</a>
+            <a href="mailto:priyeshsaurabh1609@gmail.com">Contact</a>
+        </div>
+        <div class="footer-copy">
+            © 2026 AI Smart Typist. All rights reserved.<br/>
+            Payments powered by Razorpay · AI powered by Google Gemini
+        </div>
+    </footer>
 
 </body>
 </html>
