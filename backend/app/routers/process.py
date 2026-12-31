@@ -4,6 +4,7 @@
 Phase 20.3: Rate limiting
 Phase 20.4: Cleanup endpoint (24h+ old files — admin JWT)
 Phase 20.7: Cron cleanup endpoint (24h+ old files — cron secret)
+Phase 21: Session upload support (append new pages to existing session)
 Phase 17b: Bonus pages in usage check + referral bonus award on first process
 """
 import asyncio
@@ -120,6 +121,21 @@ async def process_document(
     if file_type not in ("pdf", "jpg", "jpeg", "png", "images"):
         raise HTTPException(status_code=400, detail=f"Unsupported file type: {file_type}")
 
+    # ============ SESSION UPLOAD DETECTION (Phase 21) ============
+    existing_count = 0
+    try:
+        existing_resp = (
+            supabase.table("ocr_pages")
+            .select("page_number")
+            .eq("document_id", body.document_id)
+            .execute()
+        )
+        existing_count = len(existing_resp.data or [])
+    except Exception:
+        pass
+
+    logger.info(f"[PROCESS] document={body.document_id} existing_pages={existing_count}")
+
     bucket = get_storage_bucket()
     pages_data = []
 
@@ -138,12 +154,29 @@ async def process_document(
             storage_paths = doc.get("storage_paths") or []
             if not storage_paths:
                 raise HTTPException(status_code=400, detail="No image paths found")
-            for idx, path in enumerate(storage_paths, start=1):
-                img_bytes = supabase.storage.from_(bucket).download(path)
-                pages_data.append((idx, img_bytes, "image/jpeg"))
-            page_count = len(storage_paths)
+
+            # Phase 21 — Session upload: process ONLY NEW pages
+            if existing_count > 0:
+                if existing_count >= len(storage_paths):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="No new pages to process. All pages already processed.",
+                    )
+                new_paths = storage_paths[existing_count:]
+                for i, path in enumerate(new_paths):
+                    page_no = existing_count + i + 1
+                    img_bytes = supabase.storage.from_(bucket).download(path)
+                    pages_data.append((page_no, img_bytes, "image/jpeg"))
+                page_count = len(new_paths)
+            else:
+                # First-time processing — all pages
+                for idx, path in enumerate(storage_paths, start=1):
+                    img_bytes = supabase.storage.from_(bucket).download(path)
+                    pages_data.append((idx, img_bytes, "image/jpeg"))
+                page_count = len(storage_paths)
 
         else:
+            # Single image (jpg/jpeg/png)
             storage_path = doc["storage_path"]
             file_bytes = supabase.storage.from_(bucket).download(storage_path)
             mime = "image/jpeg" if file_type in ("jpg", "jpeg") else "image/png"
@@ -169,15 +202,17 @@ async def process_document(
 
     usage_mode = _check_usage_limit(profile, page_count)
 
-    logger.info(f"[PROCESS] document={body.document_id} pages={page_count} usage_mode={usage_mode}")
+    logger.info(f"[PROCESS] document={body.document_id} new_pages={page_count} total_existing={existing_count} usage_mode={usage_mode}")
 
     job = create_job(user_id, body.document_id, page_count, body.mode, body.language)
     job_id = job["id"]
 
+    # Update document with total page count (existing + new)
+    total_page_count = existing_count + page_count
     try:
         supabase.table("documents").update({
             "status": "processing",
-            "page_count": page_count,
+            "page_count": total_page_count,
             "mode": body.mode,
             "language": body.language,
         }).eq("id", body.document_id).execute()
@@ -193,6 +228,7 @@ async def process_document(
         pages_data,
         user_id,
         usage_mode,
+        existing_count,
     )
 
     return {
@@ -200,6 +236,8 @@ async def process_document(
         "document_id": body.document_id,
         "status": "queued",
         "pages_total": page_count,
+        "existing_pages": existing_count,
+        "total_pages": total_page_count,
     }
 
 
@@ -211,15 +249,18 @@ async def _run_ocr_job(
     pages_data: list,
     user_id: str,
     usage_mode: str,
+    existing_count: int = 0,
 ):
     supabase = get_supabase()
     results_count = 0
     failed = []
 
-    try:
-        supabase.table("ocr_pages").delete().eq("document_id", document_id).execute()
-    except Exception:
-        pass
+    # Only delete old pages on FIRST processing (not on session upload)
+    if existing_count == 0:
+        try:
+            supabase.table("ocr_pages").delete().eq("document_id", document_id).execute()
+        except Exception:
+            pass
 
     update_job(job_id, status="processing")
 
@@ -227,7 +268,10 @@ async def _run_ocr_job(
         try:
             update_job(job_id, current_page=page_no)
 
-            if page_no > 1:
+            if page_no > 1 and existing_count == 0:
+                await asyncio.sleep(PAGE_DELAY_SECONDS)
+            elif len(pages_data) > 1 and page_no > (existing_count + 1):
+                # Session upload: delay between new pages
                 await asyncio.sleep(PAGE_DELAY_SECONDS)
 
             ocr = await extract_page_from_image(
@@ -245,6 +289,12 @@ async def _run_ocr_job(
                 "language": ocr.get("language", language),
                 "model_used": ocr.get("_model_used"),
             }
+
+            # Upsert: try delete if exists (in case of retry on same page)
+            try:
+                supabase.table("ocr_pages").delete().eq("document_id", document_id).eq("page_number", page_no).execute()
+            except Exception:
+                pass
 
             supabase.table("ocr_pages").insert({
                 "document_id": document_id,
@@ -505,12 +555,6 @@ async def delete_all_documents(user=Depends(get_current_user)):
 
 @router.post("/api/admin/cleanup-old-files")
 async def cleanup_old_files(user=Depends(get_current_user)):
-    """
-    Delete documents (sessions) older than 24 hours.
-    Deletes: documents + ocr_pages + jobs + storage files.
-    Admin or cron can call this.
-    """
-    # Verify admin
     admin_emails_raw = os.getenv("ADMIN_EMAILS", "")
     admin_emails = [e.strip().lower() for e in admin_emails_raw.split(",") if e.strip()]
     user_email = (user.get("email") or "").lower()
@@ -536,7 +580,6 @@ async def cleanup_old_files(user=Depends(get_current_user)):
     if not old_docs:
         return {"deleted_documents": 0, "deleted_files": 0, "status": "nothing_to_clean"}
 
-    # Collect files
     files_to_remove = []
     for d in old_docs:
         if d.get("storage_path"):
@@ -573,16 +616,11 @@ async def cleanup_old_files(user=Depends(get_current_user)):
 
 
 # ============================================================
-# Phase 20.7 — Cron-only cleanup endpoint (automatic)
+# Phase 20.7 — Cron-only cleanup endpoint
 # ============================================================
 
 @router.post("/api/cron/cleanup-old-files")
 async def cron_cleanup_old_files(x_cron_secret: str = Header(None)):
-    """
-    Cron-only cleanup endpoint.
-    Uses x-cron-secret header instead of JWT.
-    Called by Render cron job every 6 hours.
-    """
     expected_secret = os.getenv("CRON_SECRET", "")
     if not expected_secret or x_cron_secret != expected_secret:
         raise HTTPException(status_code=403, detail="Invalid cron secret")
