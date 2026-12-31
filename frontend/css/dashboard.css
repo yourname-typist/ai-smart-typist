@@ -852,3 +852,50 @@ body {
         overflow-y: visible !important;
     }
 }
+/* ============================================================
+   Fix: Horizontal overflow from wide tables in Preview
+   ============================================================ */
+
+/* Grid/Flex children ko shrink allowed karne ke liye */
+.main-container,
+.sessions-layout,
+.workspace-grid,
+.panel,
+.pages-container,
+.page-content,
+.html-content,
+.stat-card {
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
+
+/* Preview ke andar table ko sirf apne container me scroll karein */
+.html-content {
+    display: block;
+    width: 100%;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+.html-content table {
+    width: auto;          /* table apne content ke hisab se */
+    min-width: 100%;
+    max-width: none;      /* container se bahar nahi jayega, scroll hoga */
+    display: table;
+}
+
+/* Page/body level overflow rok dein */
+body, html {
+    overflow-x: hidden;
+}
+
+/* Mobile par preview container properly scroll ho */
+@media (max-width: 1000px) {
+    .pages-container {
+        max-width: 100% !important;
+        overflow-x: auto !important;
+    }
+    .page-content {
+        max-width: 100% !important;
+    }
+}
