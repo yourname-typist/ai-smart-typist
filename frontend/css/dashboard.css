@@ -770,3 +770,85 @@ body {
 .html-content li {
     margin: 0.15rem 0;
 }
+/* ============================================================
+   Phase 21 — Drawer Pattern (mobile only) + HTML scroll
+   ============================================================ */
+
+.hamburger-btn { display: none; }
+.drawer-close-btn { display: none; }
+.sidebar-overlay { display: none; }
+
+.drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.drawer-header h2 { margin: 0; }
+
+.html-content {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.html-content table {
+    min-width: 100%;
+}
+
+@media (max-width: 1000px) {
+    .hamburger-btn {
+        display: block;
+        background: none;
+        border: none;
+        color: #fff;
+        font-size: 1.6rem;
+        cursor: pointer;
+        padding: 4px 12px 4px 0;
+        margin-right: 4px;
+    }
+
+    .sessions-sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        left: -320px !important;
+        width: 300px;
+        height: 100vh;
+        max-height: 100vh !important;
+        z-index: 1000;
+        transition: left 0.3s ease;
+        overflow-y: auto !important;
+        border-radius: 0;
+        box-shadow: 4px 0 20px rgba(0, 0, 0, 0.2);
+    }
+    .sessions-sidebar.open {
+        left: 0 !important;
+    }
+
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+    }
+    .sidebar-overlay.show {
+        display: block;
+    }
+
+    .drawer-close-btn {
+        display: block;
+        background: none;
+        border: none;
+        font-size: 1.3rem;
+        cursor: pointer;
+        color: #64748b;
+        padding: 4px 8px;
+    }
+
+    .session-list {
+        max-height: none !important;
+        overflow-y: visible !important;
+    }
+}
