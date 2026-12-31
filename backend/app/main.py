@@ -20,13 +20,30 @@ app = FastAPI(
 default_origins = [
     "https://www.needora1.online",
     "https://needora1.online",
+    "https://aismarttypist.com",
+    "https://www.aismarttypist.com",
+    "https://yourname-typist.github.io",
 ]
-env_origins = [o.strip() for o in settings.frontend_origins.split(",") if o.strip()]
+env_origins = [
+    o.strip().rstrip("/")
+    for o in settings.frontend_origins.split(",")
+    if o.strip()
+]
 origins = list(dict.fromkeys(env_origins + default_origins))
+
+# Allows any HTTPS custom domain + local dev without touching Render env vars
+default_origin_regex = (
+    r"^https://([a-z0-9-]+\.)+[a-z]{2,}$"
+    r"|^http://(localhost|127\.0\.0\.1)(:\d+)?$"
+)
+allow_origin_regex = (
+    getattr(settings, "cors_origin_regex", None) or default_origin_regex
+)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=allow_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
