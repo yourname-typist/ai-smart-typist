@@ -17,7 +17,13 @@ app = FastAPI(
     version="0.1.0",
 )
 
-origins = [o.strip() for o in settings.frontend_origins.split(",") if o.strip()]
+default_origins = [
+    "https://www.needora1.online",
+    "https://needora1.online",
+]
+env_origins = [o.strip() for o in settings.frontend_origins.split(",") if o.strip()]
+origins = list(dict.fromkeys(env_origins + default_origins))
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
