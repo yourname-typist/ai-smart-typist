@@ -521,29 +521,15 @@
         </div>
     </section>
 
-    <!-- ============ PRICING PREVIEW ============ -->
+    <!-- ============ PRICING PREVIEW (Dynamic) ============ -->
     <section class="section pricing-preview">
         <div class="section-inner">
             <div class="section-header">
                 <h2>Simple, Fair Pricing</h2>
                 <p>Start free. Upgrade anytime. No hidden charges.</p>
             </div>
-            <div class="pricing-cards">
-                <div class="price-card">
-                    <h3>Free</h3>
-                    <div class="price">₹0</div>
-                    <div class="price-desc">100 pages lifetime — no credit card</div>
-                </div>
-                <div class="price-card featured">
-                    <h3>Pro</h3>
-                    <div class="price">₹299<span>/month</span></div>
-                    <div class="price-desc">300 pages/month · Priority</div>
-                </div>
-                <div class="price-card">
-                    <h3>Business</h3>
-                    <div class="price">₹999<span>/month</span></div>
-                    <div class="price-desc">2000 pages/month · Bulk</div>
-                </div>
+            <div class="pricing-cards" id="pricingPreviewCards">
+                <div style="text-align:center; padding:40px; color:#94a3b8; grid-column: 1 / -1;">Loading plans...</div>
             </div>
             <div class="pricing-cta">
                 <a href="pricing.html" class="btn-view-pricing">See Full Pricing →</a>
@@ -610,6 +596,88 @@
             Payments powered by Razorpay · AI powered by Google Gemini
         </div>
     </footer>
+
+    <!-- ============ DYNAMIC PRICING SCRIPT ============ -->
+    <script src="js/config.js"></script>
+    <script>
+        (async () => {
+            const container = document.getElementById("pricingPreviewCards");
+            try {
+                // Fetch live plans from backend
+                const resp = await fetch(window.APP_CONFIG.API_BASE_URL + "/api/plans");
+                if (!resp.ok) throw new Error("Could not fetch plans");
+                const data = await resp.json();
+                const plans = data.plans || [];
+
+                if (plans.length === 0) {
+                    container.innerHTML = `<div style="text-align:center; padding:40px; color:#94a3b8; grid-column: 1 / -1;">No plans configured.</div>`;
+                    return;
+                }
+
+                // Feature descriptions per plan (metadata)
+                const meta = {
+                    free: {
+                        desc: "lifetime — no credit card"
+                    },
+                    pro: {
+                        desc: "pages/month · Priority",
+                        featured: true
+                    },
+                    business: {
+                        desc: "pages/month · Bulk"
+                    }
+                };
+
+                let html = "";
+                for (const plan of plans) {
+                    const code = (plan.code || "").toLowerCase();
+                    const m = meta[code] || { desc: "" };
+                    const priceRs = Math.round((plan.price_inr || 0) / 100);
+                    const pages = plan.pages_per_month || 0;
+                    const isLifetime = plan.is_lifetime || false;
+
+                    const priceHtml = priceRs === 0
+                        ? `<div class="price">₹0</div>`
+                        : `<div class="price">₹${priceRs}<span>/month</span></div>`;
+
+                    const pagesDesc = isLifetime
+                        ? `${pages} pages ${m.desc}`
+                        : `${pages} ${m.desc}`;
+
+                    html += `
+                        <div class="price-card ${m.featured ? "featured" : ""}">
+                            <h3>${plan.name}</h3>
+                            ${priceHtml}
+                            <div class="price-desc">${pagesDesc}</div>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = html;
+
+            } catch (err) {
+                // Fallback — hardcoded plans if API fails
+                console.error("Pricing fetch failed:", err);
+                container.innerHTML = `
+                    <div class="price-card">
+                        <h3>Free</h3>
+                        <div class="price">₹0</div>
+                        <div class="price-desc">100 pages lifetime — no credit card</div>
+                    </div>
+                    <div class="price-card featured">
+                        <h3>Pro</h3>
+                        <div class="price">₹299<span>/month</span></div>
+                        <div class="price-desc">300 pages/month · Priority</div>
+                    </div>
+                    <div class="price-card">
+                        <h3>Business</h3>
+                        <div class="price">₹999<span>/month</span></div>
+                        <div class="price-desc">2000 pages/month · Bulk</div>
+                    </div>
+                `;
+            }
+        })();
+    </script>
 
 </body>
 </html>
