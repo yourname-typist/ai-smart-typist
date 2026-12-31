@@ -9,6 +9,7 @@
 <body>
 
     <header class="navbar">
+        <button class="hamburger-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
         <div class="brand">AI <span>Smart</span> Typist</div>
         <div class="user-area">
             <a href="pricing.html" class="btn-upgrade-nav" style="background:#16a34a; color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-size:0.85rem; font-weight:600;">💎 Upgrade</a>
@@ -38,7 +39,7 @@
             </div>
         </section>
 
-        <!-- Upgrade banner (shown only for free plan users) -->
+        <!-- Upgrade banner -->
         <div id="upgradeBanner" style="display:none; background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #fbbf24; border-radius: 12px; padding: 14px 20px; margin-bottom: 20px; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
             <div>
                 <b style="color: #92400e;">🎁 You're on Free plan</b>
@@ -47,11 +48,17 @@
             <a href="pricing.html" style="background: #0a3d62; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem;">💎 Upgrade Now</a>
         </div>
 
+        <!-- Drawer overlay (mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
         <section class="sessions-layout">
 
             <!-- LEFT: Sessions Sidebar -->
-            <aside class="sessions-sidebar">
-                <h2>💬 Sessions</h2>
+            <aside class="sessions-sidebar" id="sessionsSidebar">
+                <div class="drawer-header">
+                    <h2>💬 Sessions</h2>
+                    <button class="drawer-close-btn" onclick="closeSidebar()">✕</button>
+                </div>
                 <button class="btn-new-session" onclick="newSession()">➕ New Session</button>
                 <button class="btn-reset-sessions" onclick="resetAllSessions()">🗑️ Reset All Sessions</button>
                 <div class="session-list" id="sessionList">
@@ -144,7 +151,6 @@
                         <button class="btn-download-replica" id="btnDownloadReplica" onclick="downloadDocx('replica')">📐 Replica DOCX</button>
                     </div>
 
-                    <!-- Upload progress bar (Phase 20) -->
                     <div id="uploadProgressBar" style="display:none; margin-bottom: 14px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:0.85rem;">
                             <span id="uploadProgressLabel" style="color:#0a3d62; font-weight:600;">Uploading...</span>
@@ -383,6 +389,7 @@
                 </div>`;
             document.querySelectorAll(".session-item").forEach(el => el.classList.remove("active"));
             showToast("New session ready", "info");
+            closeSidebar();
         }
 
         async function resetAllSessions() {
@@ -418,12 +425,14 @@
                 if (tb) tb.style.display = "none";
 
                 showToast("All sessions reset", "success");
+                closeSidebar();
             } catch (err) {
                 showToast("Reset failed: " + err.message, "error");
             }
         }
 
         async function openSession(documentId) {
+            closeSidebar();
             activeDocumentId = documentId;
             window.__currentDocumentId = documentId;
             const session = await getCurrentSession();
@@ -457,14 +466,12 @@
             try {
                 btn.textContent = "⏳ Uploading...";
 
-                // Show upload progress bar
                 const progressBar = document.getElementById("uploadProgressBar");
                 const progressFill = document.getElementById("uploadProgressFill");
                 const progressLabel = document.getElementById("uploadProgressLabel");
                 const progressPercent = document.getElementById("uploadProgressPercent");
                 if (progressBar) progressBar.style.display = "block";
 
-                // Set upload progress callback
                 window.__uploadProgressCallback = (pct, msg) => {
                     if (progressFill) progressFill.style.width = pct + "%";
                     if (progressLabel) progressLabel.textContent = msg || "Uploading...";
@@ -472,10 +479,10 @@
                     btn.textContent = `⏳ ${msg || "Uploading"} ${pct}%`;
                 };
 
-                const uploadResult = await window.uploadDocument(selectedFiles, session);
+                // Phase 21 — pass activeDocumentId for session upload
+                const uploadResult = await window.uploadDocument(selectedFiles, session, activeDocumentId);
                 window.__uploadProgressCallback = null;
 
-                // Hide progress bar
                 if (progressBar) progressBar.style.display = "none";
 
                 const documentId = uploadResult.document_id;
@@ -536,7 +543,6 @@
                 showToast("Processing failed: " + err.message, "error");
                 preview.innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>${escapeHtml(err.message)}</p></div>`;
 
-                // Hide progress bar on error
                 const progressBar = document.getElementById("uploadProgressBar");
                 if (progressBar) progressBar.style.display = "none";
                 window.__uploadProgressCallback = null;
@@ -606,6 +612,21 @@
                     }
                 }
             }
+        }
+
+        // ============ Drawer functions (Phase 21) ============
+        function toggleSidebar() {
+            const sidebar = document.getElementById("sessionsSidebar");
+            const overlay = document.getElementById("sidebarOverlay");
+            if (sidebar) sidebar.classList.toggle("open");
+            if (overlay) overlay.classList.toggle("show");
+        }
+
+        function closeSidebar() {
+            const sidebar = document.getElementById("sessionsSidebar");
+            const overlay = document.getElementById("sidebarOverlay");
+            if (sidebar) sidebar.classList.remove("open");
+            if (overlay) overlay.classList.remove("show");
         }
 
         // ============ Boot ============
