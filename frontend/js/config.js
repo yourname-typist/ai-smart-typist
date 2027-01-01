@@ -11,5 +11,5 @@ window.APP_CONFIG = {
     SUPABASE_ANON_KEY: "sb_publishable_FCjL1PYTAOrFSBI_qv4JFQ_VM6DTYvu",
 
     // GitHub Pages home
-    FRONTEND_URL: "https://yourname-typist.github.io/ai-smart-typist"
+    FRONTEND_URL: "https://needora1.online"
 };
