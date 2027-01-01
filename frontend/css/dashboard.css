@@ -1176,3 +1176,325 @@ body {
     .zoom-btn.zoom-percent { min-width: 52px; font-size: 0.75rem; }
     .zoom-btn.zoom-fit { font-size: 0.7rem; padding: 0 8px; }
 }
+/* ============================================================
+   Phase 23 — UI Polish: Animations + Micro-interactions
+   ============================================================ */
+
+/* ---------- Keyframe animations ---------- */
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideInRight {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-30px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.05); opacity: 0.85; }
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+
+@keyframes shimmer {
+    0% { background-position: -1000px 0; }
+    100% { background-position: 1000px 0; }
+}
+
+@keyframes glow {
+    0%, 100% { box-shadow: 0 0 10px rgba(37, 99, 235, 0.3); }
+    50% { box-shadow: 0 0 20px rgba(37, 99, 235, 0.6); }
+}
+
+@keyframes rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes ripple {
+    to { transform: scale(4); opacity: 0; }
+}
+
+/* ---------- Page entry animations ---------- */
+.stats-grid .stat-card {
+    animation: fadeInUp 0.5s ease forwards;
+    opacity: 0;
+}
+.stats-grid .stat-card:nth-child(1) { animation-delay: 0.1s; }
+.stats-grid .stat-card:nth-child(2) { animation-delay: 0.2s; }
+.stats-grid .stat-card:nth-child(3) { animation-delay: 0.3s; }
+.stats-grid .stat-card:nth-child(4) { animation-delay: 0.4s; }
+
+.panel {
+    animation: fadeInUp 0.6s ease forwards;
+    opacity: 0;
+}
+.workspace-grid .panel:nth-child(1) { animation-delay: 0.5s; }
+.workspace-grid .panel:nth-child(2) { animation-delay: 0.6s; }
+
+.sessions-sidebar {
+    animation: slideInLeft 0.5s ease forwards;
+}
+
+.refer-card {
+    animation: fadeInUp 0.6s ease 0.7s forwards;
+    opacity: 0;
+}
+
+#upgradeBanner {
+    animation: slideInRight 0.5s ease forwards;
+}
+
+/* ---------- Enhanced button animations ---------- */
+.btn-primary,
+.btn-upload-action,
+.btn-new-session,
+.btn-reset-sessions,
+.btn-download-docx,
+.btn-download-replica,
+.btn-copy-all,
+.btn-copy-page,
+.btn-refer-share,
+.btn-upgrade-nav,
+.btn-logout,
+.btn-hero {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.btn-primary::before,
+.btn-new-session::before,
+.btn-download-docx::before,
+.btn-download-replica::before,
+.btn-copy-all::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition: width 0.4s ease, height 0.4s ease;
+}
+
+.btn-primary:hover::before,
+.btn-new-session:hover::before,
+.btn-download-docx:hover::before,
+.btn-download-replica:hover::before,
+.btn-copy-all:hover::before {
+    width: 300px;
+    height: 300px;
+}
+
+/* Press effect */
+.btn-primary:active,
+.btn-upload-action:active,
+.btn-new-session:active,
+.btn-download-docx:active,
+.btn-download-replica:active {
+    transform: scale(0.97);
+}
+
+/* ---------- Card hover glow ---------- */
+.stat-card:hover {
+    animation: glow 1.5s ease infinite;
+}
+
+/* ---------- Session item animations ---------- */
+.session-item {
+    animation: slideInRight 0.3s ease forwards;
+    opacity: 0;
+}
+
+.session-item:hover {
+    transform: translateX(5px) scale(1.02);
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.2);
+}
+
+.session-item.active {
+    animation: pulse 2s ease infinite;
+}
+
+/* ---------- Tab animations ---------- */
+.page-tab {
+    transition: all 0.2s ease;
+    position: relative;
+}
+.page-tab::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 2px;
+    background: #2563eb;
+    transition: all 0.25s ease;
+    transform: translateX(-50%);
+}
+.page-tab:hover::after {
+    width: 80%;
+}
+.page-tab.active::after {
+    width: 100%;
+}
+
+/* ---------- Page paper zoom animation ---------- */
+.page-paper {
+    transition: transform 0.3s ease, zoom 0.3s ease, box-shadow 0.3s ease;
+}
+
+.page-paper:hover {
+    box-shadow: 
+        0 2px 6px rgba(0, 0, 0, 0.14),
+        0 12px 32px rgba(0, 0, 0, 0.16),
+        0 20px 48px rgba(10, 61, 98, 0.12);
+}
+
+/* ---------- Page tab switch — fade in ---------- */
+.page-content {
+    animation: fadeIn 0.3s ease;
+}
+
+/* ---------- Mode card select animation ---------- */
+.mode-card {
+    transition: all 0.25s ease;
+}
+.mode-card:hover {
+    transform: translateY(-3px) scale(1.02);
+}
+.mode-card.active {
+    animation: pulse 1.5s ease 1;
+}
+
+/* ---------- Live sync dot enhanced ---------- */
+.live-dot {
+    animation: pulse 1.2s ease infinite;
+    box-shadow: 0 0 8px rgba(22, 163, 74, 0.6);
+}
+
+/* ---------- Upgrade banner pulse ---------- */
+#upgradeBanner a {
+    animation: pulse 2.5s ease infinite;
+}
+
+/* ---------- Zoom controls animation ---------- */
+.zoom-controls {
+    animation: fadeInUp 0.4s ease 0.3s forwards;
+    opacity: 0;
+}
+
+.zoom-btn {
+    transition: all 0.15s ease;
+}
+.zoom-btn:hover {
+    transform: scale(1.1);
+}
+.zoom-btn:active {
+    transform: scale(0.95);
+}
+
+.zoom-dropdown {
+    animation: fadeInUp 0.2s ease;
+}
+
+/* ---------- Toast animation enhancement ---------- */
+.toast {
+    animation: slideInRight 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+}
+.toast.success {
+    animation: slideInRight 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+}
+
+/* ---------- Refer & Earn card — sparkle ---------- */
+.refer-card::after {
+    content: "✨";
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    font-size: 1.2rem;
+    animation: pulse 2s ease infinite;
+    opacity: 0.7;
+}
+
+/* ---------- Progress bar shimmer ---------- */
+#uploadProgressFill {
+    background: linear-gradient(90deg, 
+        #0a3d62 0%, #2563eb 25%, #3b82f6 50%, #2563eb 75%, #0a3d62 100%);
+    background-size: 1000px 100%;
+    animation: shimmer 2s linear infinite;
+}
+
+/* ---------- Loading spinner (for empty states) ---------- */
+.loading-spinner {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    border: 3px solid rgba(37, 99, 235, 0.2);
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: rotate 1s linear infinite;
+}
+
+/* ---------- Session badge — pulse for processing ---------- */
+.session-status-badge.processing {
+    animation: pulse 1.5s ease infinite;
+}
+
+/* ---------- Empty state pulse ---------- */
+.empty-state .icon {
+    animation: bounce 2s ease infinite;
+}
+
+/* ---------- Dashboard intro animation ---------- */
+.main-container {
+    animation: fadeIn 0.5s ease;
+}
+
+/* ---------- Hamburger button (mobile) ---------- */
+.hamburger-btn {
+    transition: transform 0.2s ease;
+}
+.hamburger-btn:hover {
+    transform: scale(1.15);
+}
+
+/* ---------- Smooth scroll for entire page ---------- */
+html {
+    scroll-behavior: smooth;
+}
+
+/* ---------- Reduce motion for accessibility ---------- */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ---------- Mobile adjustments ---------- */
+@media (max-width: 640px) {
+    .stats-grid .stat-card { animation: fadeInUp 0.4s ease forwards; }
+    .session-item:hover { transform: none; }
+    .mode-card:hover { transform: none; }
+}
