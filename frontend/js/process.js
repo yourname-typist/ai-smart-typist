@@ -1,5 +1,5 @@
 // ============================================================
-// Process helper — Phase 14 (HTML-based extraction)
+// Process helper — Phase 21 + MS Word-like page preview
 // ============================================================
 
 window.processUploadedDocument = async function (documentId, mode, language, session) {
@@ -61,7 +61,7 @@ window.fetchResult = async function (documentId, session) {
 };
 
 // ============================================================
-// Render HTML pages with tabs + copy bar
+// Render HTML pages with tabs + MS Word-like page shadow + zoom
 // ============================================================
 
 window.renderPreviewBlocks = function (pages) {
@@ -79,7 +79,6 @@ window.renderPreviewBlocks = function (pages) {
         return;
     }
 
-    // Show toolbar if exists
     if (toolbar) toolbar.style.display = "flex";
 
     // ===== Copy bar =====
@@ -108,28 +107,57 @@ window.renderPreviewBlocks = function (pages) {
         tabsHtml += `</div>`;
     }
 
-    // ===== Page content =====
+    // ===== Page content with paper-like wrapper =====
     let pagesHtml = "";
     for (const page of pages) {
         const hidden = page.page_number === 1 ? "" : "display:none;";
         const html = page.html || "";
-
-        // Sanitize a tiny bit — strip <script> if any (safety)
         const safeHtml = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "");
 
         const content = safeHtml
             ? `<div class="html-content">${safeHtml}</div>`
             : `<p style="color:#94a3b8;">(empty page)</p>`;
 
-        pagesHtml += `<div class="page-content" id="page-${page.page_number}" style="${hidden}">${content}</div>`;
+        // Paper-like page container with shadow
+        pagesHtml += `
+            <div class="page-content" id="page-${page.page_number}" style="${hidden}">
+                <div class="page-paper">
+                    ${content}
+                </div>
+            </div>
+        `;
     }
 
-    area.innerHTML = copyBar + tabsHtml + `<div class="pages-container">${pagesHtml}</div>`;
+    // ===== Zoom controls =====
+    const zoomBar = `
+        <div class="zoom-controls" id="zoomControls">
+            <button class="zoom-btn" onclick="zoomOut()" title="Zoom out">−</button>
+            <button class="zoom-btn zoom-percent" id="zoomPercentBtn" onclick="toggleZoomDropdown()">70%</button>
+            <button class="zoom-btn" onclick="zoomIn()" title="Zoom in">+</button>
+            <button class="zoom-btn zoom-fit" onclick="zoomFit()" title="Fit to screen">⤢ Fit</button>
+            <div class="zoom-dropdown" id="zoomDropdown" style="display:none;">
+                <div onclick="setZoom(50)">50%</div>
+                <div onclick="setZoom(60)">60%</div>
+                <div onclick="setZoom(70)">70%</div>
+                <div onclick="setZoom(80)">80%</div>
+                <div onclick="setZoom(90)">90%</div>
+                <div onclick="setZoom(100)">100%</div>
+                <div onclick="setZoom(125)">125%</div>
+                <div onclick="setZoom(150)">150%</div>
+            </div>
+        </div>
+    `;
+
+    area.innerHTML = copyBar + tabsHtml + `<div class="pages-container">${pagesHtml}</div>` + zoomBar;
 
     if (isMulti) {
         const firstTab = area.querySelector(".page-tab");
         if (firstTab) firstTab.classList.add("active");
     }
+
+    // Initialize zoom (default 70%)
+    if (!window.__currentZoom) window.__currentZoom = 70;
+    applyZoom(window.__currentZoom);
 };
 
 window.showPage = function (pageNumber) {
@@ -140,7 +168,80 @@ window.showPage = function (pageNumber) {
     if (el) el.style.display = "block";
     const tab = document.querySelector(`.page-tab[data-page="${pageNumber}"]`);
     if (tab) tab.classList.add("active");
+
+    // Reset scroll to top
+    const pagesContainer = document.querySelector(".pages-container");
+    if (pagesContainer) pagesContainer.scrollTop = 0;
 };
+
+// ============================================================
+// Zoom controls (MS Word-like)
+// ============================================================
+
+window.__currentZoom = 70;
+
+window.setZoom = function (percent) {
+    if (percent < 30) percent = 30;
+    if (percent > 200) percent = 200;
+    window.__currentZoom = percent;
+    applyZoom(percent);
+    // Close dropdown
+    const dd = document.getElementById("zoomDropdown");
+    if (dd) dd.style.display = "none";
+};
+
+window.applyZoom = function (percent) {
+    const papers = document.querySelectorAll(".page-paper");
+    papers.forEach(paper => {
+        paper.style.zoom = (percent / 100);
+        paper.style.transform = `scale(${percent / 100})`;
+        paper.style.transformOrigin = "top center";
+    });
+
+    // Better: use zoom CSS (Chrome, Edge, Safari) — fallback transform for Firefox
+    const percentBtn = document.getElementById("zoomPercentBtn");
+    if (percentBtn) percentBtn.textContent = percent + "%";
+};
+
+window.zoomIn = function () {
+    const steps = [50, 60, 70, 80, 90, 100, 125, 150, 175, 200];
+    const current = window.__currentZoom || 70;
+    const next = steps.find(s => s > current) || 200;
+    setZoom(next);
+};
+
+window.zoomOut = function () {
+    const steps = [200, 175, 150, 125, 100, 90, 80, 70, 60, 50, 40, 30];
+    const current = window.__currentZoom || 70;
+    const prev = steps.find(s => s < current) || 30;
+    setZoom(prev);
+};
+
+window.zoomFit = function () {
+    // Auto-fit: calculate based on container width
+    const container = document.querySelector(".pages-container");
+    if (!container) return;
+    const containerWidth = container.clientWidth - 40; // padding
+    const paperWidth = 820; // approx A4 paper width in px
+    const fitPercent = Math.floor((containerWidth / paperWidth) * 100);
+    setZoom(Math.max(40, Math.min(100, fitPercent)));
+};
+
+window.toggleZoomDropdown = function () {
+    const dd = document.getElementById("zoomDropdown");
+    if (!dd) return;
+    dd.style.display = dd.style.display === "none" ? "block" : "none";
+};
+
+// Close zoom dropdown on outside click
+document.addEventListener("click", function (e) {
+    const dd = document.getElementById("zoomDropdown");
+    if (!dd) return;
+    const zoomControls = document.getElementById("zoomControls");
+    if (zoomControls && !zoomControls.contains(e.target)) {
+        dd.style.display = "none";
+    }
+});
 
 // ============================================================
 // Phase 12a — Live Sync helpers
@@ -228,13 +329,12 @@ function escapeHtml(s) {
 }
 
 // ============================================================
-// Phase 12b.2 — Copy helpers (rich HTML copy)
+// Copy helpers
 // ============================================================
 
 window.copyHtmlToClipboard = async function (html) {
     if (!html) return false;
 
-    // Try modern Clipboard API with HTML
     try {
         if (navigator.clipboard && window.ClipboardItem && window.isSecureContext) {
             const plainText = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -248,10 +348,9 @@ window.copyHtmlToClipboard = async function (html) {
             return true;
         }
     } catch (e) {
-        // fall through to fallback
+        // fallback
     }
 
-    // Fallback: use a temporary contenteditable div + execCommand("copy")
     try {
         const container = document.createElement("div");
         container.contentEditable = "true";
