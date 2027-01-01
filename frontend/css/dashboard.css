@@ -946,3 +946,233 @@ body {
         overflow-y: visible !important;
     }
 }
+/* ============================================================
+   Phase 22 — MS Word-like Page Shadow + Zoom Controls
+   ============================================================ */
+
+/* Page container — scrollable area */
+.pages-container {
+    max-height: 700px;
+    overflow-y: auto;
+    overflow-x: auto;
+    padding: 20px;
+    background: #e2e8f0;
+    border-radius: 12px;
+}
+
+/* Paper-like page */
+.page-paper {
+    background: #ffffff;
+    width: 820px;
+    max-width: 100%;
+    min-height: 1160px;
+    margin: 0 auto 24px;
+    padding: 60px 70px;
+    box-shadow: 
+        0 1px 3px rgba(0, 0, 0, 0.12),
+        0 8px 24px rgba(0, 0, 0, 0.12),
+        0 16px 40px rgba(10, 61, 98, 0.08);
+    border-radius: 4px;
+    transition: transform 0.2s ease, zoom 0.2s ease;
+    font-family: 'Times New Roman', 'Noto Serif Devanagari', serif;
+    font-size: 11pt;
+    line-height: 1.6;
+    color: #1e293b;
+    position: relative;
+}
+
+.page-paper::after {
+    /* Bottom shadow effect */
+    content: "";
+    position: absolute;
+    bottom: -8px;
+    left: 10%;
+    right: 10%;
+    height: 16px;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    z-index: -1;
+}
+
+/* ============ ZOOM CONTROLS ============ */
+.zoom-controls {
+    position: sticky;
+    bottom: 10px;
+    float: right;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 6px;
+    box-shadow: 0 4px 16px rgba(10, 61, 98, 0.15);
+    z-index: 50;
+    margin-top: -50px;
+    margin-right: 10px;
+}
+
+.zoom-btn {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #0a3d62;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+}
+
+.zoom-btn:hover {
+    background: #eff6ff;
+    border-color: #2563eb;
+    color: #2563eb;
+}
+
+.zoom-btn.zoom-percent {
+    width: auto;
+    min-width: 60px;
+    padding: 0 10px;
+    font-size: 0.82rem;
+    font-family: 'Courier New', monospace;
+}
+
+.zoom-btn.zoom-fit {
+    width: auto;
+    padding: 0 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.zoom-dropdown {
+    position: absolute;
+    bottom: 50px;
+    right: 0;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(10, 61, 98, 0.2);
+    padding: 6px;
+    z-index: 100;
+    min-width: 100px;
+}
+
+.zoom-dropdown div {
+    padding: 8px 14px;
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #0a3d62;
+    transition: background 0.15s;
+}
+
+.zoom-dropdown div:hover {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+/* ============ HTML Content inside paper — optimize for paper look ============ */
+.page-paper .html-content {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.page-paper .html-content h1 {
+    font-size: 1.6rem;
+    margin: 0.6rem 0;
+    color: #0a3d62;
+    font-weight: 700;
+}
+
+.page-paper .html-content h2 {
+    font-size: 1.3rem;
+    margin: 0.5rem 0;
+    color: #0a3d62;
+}
+
+.page-paper .html-content h3 {
+    font-size: 1.1rem;
+    margin: 0.4rem 0;
+    color: #0a3d62;
+}
+
+.page-paper .html-content p {
+    margin: 0.5rem 0;
+    line-height: 1.65;
+}
+
+.page-paper .html-content table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 0.8rem 0;
+    font-size: 10pt;
+}
+
+.page-paper .html-content table td,
+.page-paper .html-content table th {
+    border: 1px solid #475569;
+    padding: 7px 10px;
+    vertical-align: top;
+}
+
+.page-paper .html-content table th {
+    background: #f1f5f9;
+    font-weight: 700;
+}
+
+.page-paper .html-content ul,
+.page-paper .html-content ol {
+    margin: 0.5rem 0 0.5rem 1.8rem;
+}
+
+.page-paper .html-content li {
+    margin: 0.2rem 0;
+}
+
+/* ============ MOBILE: page fit ============ */
+@media (max-width: 1000px) {
+    .page-paper {
+        width: 100%;
+        padding: 24px 20px;
+        min-height: auto;
+    }
+
+    .pages-container {
+        padding: 10px;
+        max-height: 500px;
+    }
+
+    .zoom-controls {
+        position: sticky;
+        bottom: 10px;
+        margin-top: -40px;
+        margin-right: 4px;
+    }
+
+    .zoom-btn {
+        width: 30px;
+        height: 30px;
+        font-size: 0.9rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .page-paper {
+        padding: 18px 14px;
+        font-size: 10pt;
+    }
+
+    .page-paper .html-content h1 { font-size: 1.3rem; }
+    .page-paper .html-content h2 { font-size: 1.1rem; }
+    .page-paper .html-content h3 { font-size: 1rem; }
+
+    .zoom-btn.zoom-percent { min-width: 52px; font-size: 0.75rem; }
+    .zoom-btn.zoom-fit { font-size: 0.7rem; padding: 0 8px; }
+}
