@@ -94,7 +94,7 @@
             margin-bottom: 18px !important;
         }
 
-        /* ---------- UPLOAD BUTTONS ---------- */
+        /* ---------- UPLOAD BUTTONS — modern gradient cards ---------- */
         .upload-actions { gap: 10px !important; }
         .btn-upload-action {
             background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
@@ -115,7 +115,7 @@
             box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
         }
 
-        /* ---------- MODE CARDS ---------- */
+        /* ---------- MODE CARDS — modern ---------- */
         .mode-card {
             border-radius: 14px !important;
             padding: 16px !important;
@@ -135,7 +135,7 @@
         .mode-card .mode-title { font-size: 0.95rem !important; }
         .mode-card .mode-desc { font-size: 0.78rem !important; }
 
-        /* ---------- PROCESS BUTTON ---------- */
+        /* ---------- PROCESS BUTTON — modern gradient ---------- */
         .btn-primary {
             background: linear-gradient(135deg, #0a3d62 0%, #2563eb 60%, #3b82f6 100%) !important;
             border-radius: 12px !important;
@@ -151,7 +151,7 @@
             box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45) !important;
         }
 
-        /* ---------- SESSIONS SIDEBAR ---------- */
+        /* ---------- SESSIONS SIDEBAR — modern ---------- */
         .sessions-sidebar {
             background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
             border-radius: 18px !important;
@@ -205,7 +205,7 @@
             font-weight: 700 !important;
         }
 
-        /* ---------- REFER & EARN CARD ---------- */
+        /* ---------- REFER & EARN CARD — SUPER MODERN ---------- */
         .refer-card {
             margin-top: 20px !important;
             padding: 20px !important;
@@ -286,7 +286,7 @@
         }
         .btn-refer-share:last-child { margin-bottom: 0 !important; }
 
-        /* ---------- PREVIEW TOOLBAR ---------- */
+        /* ---------- PREVIEW TOOLBAR — modern ---------- */
         .preview-toolbar { gap: 10px !important; margin-bottom: 16px !important; }
         .btn-download-docx {
             background: linear-gradient(135deg, #0a3d62, #1e40af) !important;
@@ -313,7 +313,7 @@
             box-shadow: 0 6px 18px rgba(124, 58, 237, 0.45) !important;
         }
 
-        /* ---------- PAGE TABS ---------- */
+        /* ---------- PAGE TABS — modern ---------- */
         .page-tab {
             background: #ffffff !important;
             border: 1.5px solid #cbd5e1 !important;
@@ -334,7 +334,7 @@
             box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
         }
 
-        /* ---------- COPY BUTTONS ---------- */
+        /* ---------- COPY BUTTONS — modern ---------- */
         .btn-copy-all {
             background: linear-gradient(135deg, #0a3d62, #2563eb) !important;
             padding: 9px 16px !important;
@@ -361,7 +361,7 @@
             border-color: #2563eb !important;
         }
 
-        /* ---------- UPGRADE BANNER ---------- */
+        /* ---------- UPGRADE BANNER — modern ---------- */
         #upgradeBanner {
             background: linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #fcd34d 100%) !important;
             border-radius: 16px !important;
@@ -380,7 +380,7 @@
             box-shadow: 0 6px 18px rgba(10, 61, 98, 0.45);
         }
 
-        /* ---------- PROGRESS BAR ---------- */
+        /* ---------- PROGRESS BAR — modern ---------- */
         #uploadProgressBar {
             background: #f8fafc;
             padding: 14px;
@@ -392,7 +392,7 @@
             box-shadow: 0 0 12px rgba(37, 99, 235, 0.6);
         }
 
-        /* ---------- FULLSCREEN BUTTON ---------- */
+        /* ---------- FULLSCREEN PREVIEW (CSS-only; avoids native API repaint) ---------- */
         .btn-fullscreen {
             background: rgba(37, 99, 235, 0.1);
             border: 1.5px solid #93c5fd;
@@ -406,92 +406,101 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: all 0.2s ease;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
             margin-left: 8px;
+            flex: 0 0 auto;
         }
+
         .btn-fullscreen:hover {
             background: #2563eb;
             color: #fff;
             border-color: #2563eb;
-            transform: scale(1.08);
-        }
-        .btn-fullscreen:active {
-            transform: scale(0.95);
         }
 
-                /* Fullscreen panel — simple CSS-based */
-        .panel.fullscreen-active {
+        .btn-fullscreen:active {
+            transform: scale(0.96);
+        }
+
+        /* Fullscreen is handled by CSS only. Do not combine this with
+           Element.requestFullscreen(), which can cause a visible repaint. */
+        #previewPanel.fullscreen-active {
             position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            bottom: 0 !important;
-            width: 100vw !important;
+            inset: 0 !important;
+            width: 100% !important;
             height: 100vh !important;
-            max-width: 100vw !important;
-            max-height: 100vh !important;
-            z-index: 9999 !important;
+            height: 100dvh !important;
+            max-width: none !important;
+            max-height: none !important;
+            box-sizing: border-box !important;
+            z-index: 99999 !important;
+            margin: 0 !important;
+            border: 0 !important;
             border-radius: 0 !important;
             padding: 20px !important;
-            margin: 0 !important;
-            background: #ffffff !important;
-            overflow-y: auto !important;
+            background: #fff !important;
             overflow-x: hidden !important;
-        }
-
-        .panel.fullscreen-active h2 {
-            position: sticky;
-            top: 0;
-            background: #ffffff;
-            z-index: 10;
-            padding-bottom: 12px;
-            border-bottom: 2px solid #e2e8f0;
-            margin-bottom: 16px;
-        }
-
-        .panel.fullscreen-active .pages-container {
-            max-height: none !important;
-            overflow-y: visible !important;
-            padding: 20px;
-            height: auto !important;
-        }
-
-        .panel.fullscreen-active .page-paper {
-            max-width: 100%;
-            margin: 0 auto 24px;
+            overflow-y: auto !important;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            animation: none !important;
             transform: none !important;
+            opacity: 1 !important;
+        }
+
+        #previewPanel.fullscreen-active h2 {
+            position: sticky;
+            top: -20px;
+            background: #fff;
+            z-index: 20;
+            padding: 8px 0 12px;
+            border-bottom: 2px solid #e2e8f0;
+            margin: 0 0 16px !important;
+        }
+
+        /* Let the panel itself scroll; nested scrolling can hide the preview. */
+        #previewPanel.fullscreen-active .pages-container {
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            padding: 16px !important;
+        }
+
+        #previewPanel.fullscreen-active .page-paper {
+            width: 100%;
+            max-width: 1000px;
+            box-sizing: border-box;
+            margin: 0 auto 24px;
         }
 
         body.fullscreen-body {
             overflow: hidden !important;
+            height: 100% !important;
         }
 
-        /* Ensure preview area visible in fullscreen */
-        .panel.fullscreen-active #previewArea {
-            display: block !important;
-            visibility: visible !important;
-            opacity: 1 !important;
-        }
-
-        /* ---------- MOBILE tweaks ---------- */
         @media (max-width: 640px) {
-            .navbar { padding: 14px 16px !important; }
-            .stat-card { padding: 14px !important; }
-            .panel { padding: 16px !important; }
-            .refer-card { padding: 16px !important; }
-            .btn-upload-action { padding: 12px 6px !important; font-size: 0.82rem !important; }
             .btn-fullscreen {
                 width: 28px;
                 height: 28px;
                 font-size: 0.9rem;
             }
-            .panel.fullscreen-active {
+
+            #previewPanel.fullscreen-active {
                 padding: 10px !important;
             }
-            .panel.fullscreen-active .pages-container {
-                padding: 8px;
+
+            #previewPanel.fullscreen-active h2 {
+                top: -10px;
+            }
+
+            #previewPanel.fullscreen-active .pages-container {
+                padding: 8px !important;
+            }
+
+            #previewPanel.fullscreen-active .page-paper {
+                max-width: 100%;
             }
         }
+
     </style>
 </head>
 <body>
@@ -536,7 +545,7 @@
             <a href="pricing.html" style="background: #0a3d62; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem;">💎 Upgrade Now</a>
         </div>
 
-        <!-- Drawer overlay -->
+        <!-- Drawer overlay (mobile) -->
         <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
         <section class="sessions-layout">
@@ -1117,39 +1126,36 @@
             if (overlay) overlay.classList.remove("show");
         }
 
-        // ============ Fullscreen Preview — CSS-only (NO native API) ============
+        // ============ Fullscreen Preview (stable CSS-only mode) ============
         let __isFullscreen = false;
 
-        function togglePreviewFullscreen() {
+        function setPreviewFullscreen(enabled) {
             const panel = document.getElementById("previewPanel");
             const btn = document.getElementById("btnFullscreen");
 
             if (!panel) return;
 
-            if (!__isFullscreen) {
-                panel.classList.add("fullscreen-active");
-                document.body.classList.add("fullscreen-body");
-                __isFullscreen = true;
+            __isFullscreen = Boolean(enabled);
+            panel.classList.toggle("fullscreen-active", __isFullscreen);
+            document.body.classList.toggle("fullscreen-body", __isFullscreen);
 
-                if (btn) {
-                    btn.textContent = "✕";
-                    btn.title = "Exit fullscreen";
-                }
-            } else {
-                panel.classList.remove("fullscreen-active");
-                document.body.classList.remove("fullscreen-body");
-                __isFullscreen = false;
-
-                if (btn) {
-                    btn.textContent = "⛶";
-                    btn.title = "Fullscreen preview";
-                }
+            if (btn) {
+                btn.textContent = __isFullscreen ? "✕" : "⛶";
+                btn.title = __isFullscreen ? "Exit fullscreen" : "Fullscreen preview";
+                btn.setAttribute("aria-label", btn.title);
+                btn.setAttribute("aria-pressed", String(__isFullscreen));
             }
         }
 
+        function togglePreviewFullscreen() {
+            setPreviewFullscreen(!__isFullscreen);
+        }
+
+        // Escape always closes the preview overlay.
         document.addEventListener("keydown", function (e) {
             if (e.key === "Escape" && __isFullscreen) {
-                togglePreviewFullscreen();
+                e.preventDefault();
+                setPreviewFullscreen(false);
             }
         });
 
