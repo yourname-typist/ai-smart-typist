@@ -501,6 +501,105 @@
             }
         }
 
+    
+        /* =====================================================
+           WORD-STYLE PREVIEW WORKSPACE — Phase 24
+           ===================================================== */
+        #previewPanel { min-width: 0; overflow: hidden; }
+        #previewPanel > h2 { display:flex; align-items:center; gap:10px; }
+        #previewPanel .preview-toolbar {
+            display:flex; align-items:center; flex-wrap:wrap; gap:8px !important;
+            padding:10px 12px; margin:0 0 14px !important;
+            background:#f1f5f9; border:1px solid #dbe3ee; border-radius:12px;
+        }
+        #previewPanel .preview-toolbar button {
+            min-height:36px; border-radius:8px !important; font-weight:650; cursor:pointer;
+        }
+        .preview-tool-divider { width:1px; height:26px; background:#cbd5e1; margin:0 3px; }
+        .preview-zoom-group { display:inline-flex; align-items:center; gap:6px; margin-left:auto; }
+        .btn-preview-tool {
+            background:#fff; color:#334155; border:1px solid #cbd5e1;
+            padding:7px 11px; transition:background .15s ease,border-color .15s ease;
+        }
+        .btn-preview-tool:hover { background:#eaf2ff; border-color:#93c5fd; }
+        #previewZoomValue { min-width:48px; text-align:center; color:#334155; font-size:.82rem; font-weight:700; font-variant-numeric:tabular-nums; }
+        #previewPanel #previewArea {
+            min-height:360px; padding:18px; background:#e9eef5;
+            border:1px solid #d8e0ea; border-radius:12px; overflow:auto;
+        }
+        #previewPanel .pages-container {
+            max-height:min(72vh,900px); overflow:auto; padding:24px 16px;
+            background:#e9eef5; border-radius:10px; scrollbar-gutter:stable;
+        }
+        #previewPanel .page-paper {
+            box-sizing:border-box; width:min(794px,100%); min-height:1123px;
+            margin:0 auto 28px; padding:64px 68px; background:#fff; color:#1e293b;
+            border:1px solid #dce3ec; border-radius:2px;
+            box-shadow:0 5px 22px rgba(15,23,42,.13); overflow-wrap:anywhere;
+        }
+        #previewPanel .page-tab { cursor:pointer; }
+        #previewPanel .page-paper img { max-width:100%; height:auto; }
+        #previewPanel .page-paper table { max-width:100%; border-collapse:collapse; }
+        #previewPanel .page-paper td,#previewPanel .page-paper th { overflow-wrap:anywhere; }
+        #previewPanel.fullscreen-active #previewArea { min-height:calc(100vh - 180px); }
+        #previewPanel.fullscreen-active .pages-container { max-height:calc(100vh - 210px) !important; }
+        @media(max-width:640px) {
+            #previewPanel #previewArea { padding:7px; }
+            #previewPanel .pages-container { padding:10px 5px; }
+            #previewPanel .page-paper { min-height:0; padding:22px 18px; margin-bottom:14px; }
+            .preview-zoom-group { margin-left:0; }
+            #previewPanel .preview-toolbar { padding:8px; }
+        }
+        @media print {
+            body * { visibility:hidden !important; }
+            #previewPanel,#previewPanel * { visibility:visible !important; }
+            #previewPanel { position:absolute !important; inset:0 !important; width:100% !important; padding:0 !important; box-shadow:none !important; border:0 !important; overflow:visible !important; }
+            #previewPanel > h2,#previewPanel .preview-toolbar,#previewPanel .page-tabs,#previewPanel .btn-copy-all,#previewPanel .btn-copy-page { display:none !important; }
+            #previewPanel #previewArea,#previewPanel .pages-container { max-height:none !important; overflow:visible !important; padding:0 !important; background:#fff !important; border:0 !important; }
+            #previewPanel .page-paper { width:100% !important; min-height:0 !important; margin:0 !important; padding:12mm !important; border:0 !important; box-shadow:none !important; page-break-after:always; break-after:page; }
+        }
+
+
+        /* ===== Word desktop-inspired chrome ===== */
+        #previewPanel { padding:0 !important; background:#f5f6f8 !important; border:1px solid #cbd0d6 !important; border-radius:4px !important; }
+        #previewPanel > h2 { padding:16px 18px 12px !important; margin:0 !important; background:#fff; border-bottom:1px solid #d7dce2; }
+        #previewPanel > h2 .live-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#16a34a; }
+        #previewPanel > h2 #btnFullscreen { margin-left:4px; }
+        .word-window { font-family:Calibri,Arial,sans-serif; color:#222; background:#fff; border-bottom:1px solid #bfc5cc; }
+        .word-titlebar { height:34px; padding:0 12px; display:flex; align-items:center; justify-content:space-between; background:#f5f6f8; font-size:12px; }
+        .word-title-left { display:flex; align-items:center; gap:9px; min-width:0; }
+        .word-app-icon { display:inline-flex; width:19px; height:19px; align-items:center; justify-content:center; color:#fff; background:#185abd; font-weight:800; border-radius:2px; font-size:13px; }
+        .word-title-separator { color:#a1a1aa; }.word-doc-name { color:#50545a; }.word-saved-state { color:#64748b; font-size:11px; }
+        .word-title-actions { display:flex; gap:4px; }.word-title-actions button { width:28px; height:24px; border:0; background:transparent; color:#444; }
+        .word-tabs { min-height:34px; display:flex; align-items:stretch; gap:2px; padding:0 12px; border-bottom:1px solid #d6d9de; background:#fff; }
+        .word-tab { padding:7px 13px; border:0; border-bottom:2px solid transparent; background:transparent; color:#333; font-size:12px; cursor:pointer; }
+        .word-tab.active { color:#185abd; border-bottom-color:#185abd; font-weight:700; }
+        .word-tab:hover { background:#f1f5f9; }.word-tabs-spacer { flex:1; }.word-ribbon-hint { align-self:center; color:#64748b; font-size:11px; padding-right:5px; }
+        .word-ribbon { min-height:92px; display:flex; align-items:stretch; gap:0; padding:6px 8px 2px; background:#fff; overflow-x:auto; }
+        .word-ribbon-group { flex:0 0 auto; display:flex; flex-direction:column; justify-content:space-between; min-height:80px; padding:0 10px 3px; border-right:1px solid #e2e5e9; }
+        .word-ribbon-group > label { text-align:center; color:#6b7280; font-size:10px; padding-top:4px; }
+        .word-ribbon-controls { display:flex; flex-direction:column; gap:5px; }.word-ribbon-controls button,.word-format-row button { border:1px solid transparent; border-radius:3px; background:#fff; color:#333; padding:4px 6px; font-size:11px; cursor:pointer; }
+        .word-ribbon-controls button:hover,.word-format-row button:hover { background:#eaf2fc; border-color:#b8cce8; }
+        .word-ribbon-controls button:disabled { color:#9ca3af; }.word-paste { min-width:42px; min-height:48px; font-size:20px !important; }.word-paste small { display:block; font-size:10px; }
+        .word-ribbon-controls select { height:23px; border:1px solid #bfc5cc; border-radius:2px; font-size:11px; background:#fff; }.word-ribbon-group.font { min-width:190px; }
+        .word-format-row { display:flex; gap:2px; }.word-format-row button { min-width:23px; height:24px; font-size:12px; }
+        .word-ribbon-group.paragraph { min-width:160px; }.word-style-cards { display:flex; gap:5px; align-items:center; height:65px; }
+        .word-style-cards button { min-width:66px; height:58px; padding:4px; border:1px solid #d5d9df; background:#fff; color:#334155; cursor:pointer; }
+        .word-style-cards button b { display:block; font-family:Georgia,serif; font-size:16px; }.word-style-cards button small { display:block; font-size:10px; margin-top:6px; }.word-style-cards button.selected { border:2px solid #d6a928; background:#fffdf4; }
+        .word-ribbon-group.editing { border:0; }.word-ribbon-group.editing button { text-align:left; }
+        #previewPanel .preview-toolbar { border-radius:0 !important; border:0 !important; border-bottom:1px solid #cbd0d6 !important; margin:0 !important; padding:7px 10px !important; background:#f2f3f5 !important; }
+        #previewPanel .preview-toolbar button { min-height:29px !important; padding:5px 10px !important; border-radius:3px !important; font-size:11px !important; box-shadow:none !important; }
+        #previewPanel #previewArea { border:0 !important; border-radius:0 !important; background:#c4c8cc !important; padding:24px 16px !important; min-height:430px; }
+        #previewPanel .pages-container { background:#c4c8cc !important; border-radius:0 !important; padding:20px 14px !important; }
+        #previewPanel .page-paper { width:794px !important; min-height:1123px !important; padding:96px 94px !important; margin:0 auto 24px !important; border:0 !important; border-radius:0 !important; box-shadow:0 2px 12px rgba(0,0,0,.28) !important; color:#111 !important; }
+        .word-statusbar { min-height:27px; display:flex; align-items:center; gap:0; padding:0 10px; background:#f2f3f5; border-top:1px solid #c4c8cc; color:#3f4650; font:11px Calibri,Arial,sans-serif; }
+        .word-statusbar > span:not(.word-status-spacer) { padding:5px 10px; border-right:1px solid #d5d9df; }.word-status-language { color:#475569; }.word-status-spacer { flex:1; }
+        .word-statusbar button { width:25px; height:22px; border:0; background:transparent; color:#475569; cursor:pointer; }.word-statusbar button:hover { background:#e1e7ef; }
+        #wordStatusZoom { min-width:42px; text-align:center; font-variant-numeric:tabular-nums; }
+        #previewPanel.fullscreen-active { border-radius:0 !important; }.fullscreen-active .word-ribbon { min-height:82px; }
+        @media(max-width:700px) { .word-ribbon { min-height:75px; }.word-ribbon-group.styles,.word-ribbon-group.editing { display:none; }.word-tab { padding:7px 9px; }.word-ribbon-group { padding:0 7px; }.word-status-language { display:none; } #previewPanel .page-paper { width:100% !important; min-height:0 !important; padding:24px 18px !important; } }
+        @media print { .word-window,.word-statusbar { display:none !important; } #previewPanel > h2 { display:none !important; } }
+
     </style>
 </head>
 <body>
@@ -642,11 +741,43 @@
                             <span class="live-dot"></span>
                             LIVE SYNC
                         </span>
-                        <button class="btn-fullscreen" onclick="togglePreviewFullscreen()" title="Fullscreen preview" id="btnFullscreen">⛶</button>
+                        <button class="btn-fullscreen" onclick="togglePreviewFullscreen()" title="Open preview in a new tab" id="btnFullscreen">↗</button>
                     </h2>
+                    <!-- Microsoft Word-inspired document editor chrome -->
+                    <div class="word-window" id="wordWindow">
+                        <div class="word-titlebar">
+                            <div class="word-title-left"><span class="word-app-icon">W</span><span>AI Smart Typist</span><span class="word-title-separator">|</span><span class="word-doc-name">Document Preview</span><span class="word-saved-state">● Saved</span></div>
+                            <div class="word-title-actions"><button type="button" title="Minimize">−</button><button type="button" title="Maximize">□</button></div>
+                        </div>
+                        <div class="word-tabs" role="tablist" aria-label="Document tools">
+                            <button class="word-tab active" type="button" data-word-tab="home">Home</button>
+                            <button class="word-tab" type="button" data-word-tab="insert">Insert</button>
+                            <button class="word-tab" type="button" data-word-tab="layout">Page Layout</button>
+                            <button class="word-tab" type="button" data-word-tab="references">References</button>
+                            <button class="word-tab" type="button" data-word-tab="review">Review</button>
+                            <button class="word-tab" type="button" data-word-tab="view">View</button>
+                            <span class="word-tabs-spacer"></span><span class="word-ribbon-hint">Preview mode</span>
+                        </div>
+                        <div class="word-ribbon" id="wordRibbon">
+                            <div class="word-ribbon-group clipboard"><div class="word-ribbon-controls"><button type="button" class="word-paste" title="Paste">📋<small>Paste</small></button><div><button type="button" disabled>Cut</button><button type="button" disabled>Copy</button><button type="button" disabled>Format Painter</button></div></div><label>Clipboard</label></div>
+                            <div class="word-ribbon-group font"><div class="word-ribbon-controls"><select aria-label="Font family" id="wordFontFamily"><option>Nirmala UI</option><option>Arial</option><option>Times New Roman</option><option>Calibri</option></select><select aria-label="Font size" id="wordFontSize"><option>10</option><option selected>11</option><option>12</option><option>14</option><option>16</option><option>18</option></select><div class="word-format-row"><button type="button" title="Bold"><b>B</b></button><button type="button" title="Italic"><i>I</i></button><button type="button" title="Underline"><u>U</u></button><button type="button" title="Text highlight">ab</button><button type="button" title="Font color">A</button></div></div><label>Font</label></div>
+                            <div class="word-ribbon-group paragraph"><div class="word-ribbon-controls"><div class="word-format-row"><button type="button" title="Bullets">•≡</button><button type="button" title="Numbering">1.</button><button type="button" title="Decrease indent">⇤</button><button type="button" title="Increase indent">⇥</button><button type="button" title="Align left">☰</button><button type="button" title="Center">≡</button><button type="button" title="Align right">☷</button><button type="button" title="Justify">▤</button></div><div class="word-format-row"><button type="button" title="Line spacing">↕</button><button type="button" title="Borders">▦</button><button type="button" title="Shading">▰</button></div></div><label>Paragraph</label></div>
+                            <div class="word-ribbon-group styles"><div class="word-style-cards"><button type="button" class="selected"><b> AaBbCc</b><small>Normal</small></button><button type="button"><b> AaBbCc</b><small>No Spacing</small></button><button type="button"><b> AaBbCc</b><small>Heading 1</small></button><button type="button"><b> AaBbCc</b><small>Heading 2</small></button><button type="button"><b> AaBbCc</b><small>Title</small></button></div><label>Styles</label></div>
+                            <div class="word-ribbon-group editing"><div class="word-ribbon-controls"><button type="button">🔎 Find</button><button type="button">Replace</button><button type="button">Select</button></div><label>Editing</label></div>
+                        </div>
+                    </div>
+
                     <div class="preview-toolbar" id="previewToolbar" style="display:none;">
-                        <button class="btn-download-docx" id="btnDownloadDocx" onclick="downloadDocx('a4')">💾 A4 DOCX</button>
-                        <button class="btn-download-replica" id="btnDownloadReplica" onclick="downloadDocx('replica')">📐 Replica DOCX</button>
+                        <button class="btn-download-docx" id="btnDownloadDocx" onclick="downloadDocx('a4')">💾 Download A4</button>
+                        <button class="btn-download-replica" id="btnDownloadReplica" onclick="downloadDocx('replica')">📐 Download Replica</button>
+                        <span class="preview-tool-divider" aria-hidden="true"></span>
+                        <button class="btn-preview-tool" type="button" onclick="previewZoomOut()" title="Zoom out" aria-label="Zoom out">−</button>
+                        <span id="previewZoomValue">100%</span>
+                        <button class="btn-preview-tool" type="button" onclick="previewZoomIn()" title="Zoom in" aria-label="Zoom in">+</button>
+                        <button class="btn-preview-tool" type="button" onclick="previewFitWidth()" title="Fit preview to width">↔ Fit</button>
+                        <div class="preview-zoom-group">
+                            <button class="btn-preview-tool" type="button" onclick="printPreview()" title="Print preview">🖨 Print</button>
+                        </div>
                     </div>
 
                     <div id="uploadProgressBar" style="display:none; margin-bottom: 14px;">
@@ -663,6 +794,7 @@
                         <div class="icon">📑</div>
                         <p>Add pages and click "Process All Pages"<br/>to see extracted text here.</p>
                     </div>
+                    <div class="word-statusbar" id="wordStatusbar"><span id="wordPageStatus">Page: 0 of 0</span><span id="wordWordStatus">Words: 0</span><span class="word-status-language">English (U.S.)</span><span class="word-status-spacer"></span><button type="button" onclick="previewFitWidth()" title="Fit page">▣</button><button type="button" onclick="previewZoomOut()" title="Zoom out">−</button><span id="wordStatusZoom">100%</span><button type="button" onclick="previewZoomIn()" title="Zoom in">+</button></div>
                 </div>
 
             </section>
@@ -1126,38 +1258,163 @@
             if (overlay) overlay.classList.remove("show");
         }
 
-        // ============ Fullscreen Preview (stable CSS-only mode) ============
-        let __isFullscreen = false;
+        // ============ Preview tools (Phase 24) ============
+        let __previewZoom = 100;
 
-        function setPreviewFullscreen(enabled) {
+        function applyPreviewZoom() {
+            const container = document.querySelector("#previewPanel .pages-container");
+            const value = document.getElementById("previewZoomValue");
+            if (container) container.style.zoom = (__previewZoom / 100).toString();
+            if (value) value.textContent = __previewZoom + "%";
+            const statusZoom = document.getElementById("wordStatusZoom");
+            if (statusZoom) statusZoom.textContent = __previewZoom + "%";
+        }
+        function previewZoomIn() { __previewZoom = Math.min(150, __previewZoom + 10); applyPreviewZoom(); }
+        function previewZoomOut() { __previewZoom = Math.max(50, __previewZoom - 10); applyPreviewZoom(); }
+        function previewFitWidth() {
+            __previewZoom = 100; applyPreviewZoom();
+            const container = document.querySelector("#previewPanel .pages-container");
+            if (container) container.scrollTop = 0;
+        }
+        function printPreview() {
             const panel = document.getElementById("previewPanel");
-            const btn = document.getElementById("btnFullscreen");
-
-            if (!panel) return;
-
-            __isFullscreen = Boolean(enabled);
-            panel.classList.toggle("fullscreen-active", __isFullscreen);
-            document.body.classList.toggle("fullscreen-body", __isFullscreen);
-
-            if (btn) {
-                btn.textContent = __isFullscreen ? "✕" : "⛶";
-                btn.title = __isFullscreen ? "Exit fullscreen" : "Fullscreen preview";
-                btn.setAttribute("aria-label", btn.title);
-                btn.setAttribute("aria-pressed", String(__isFullscreen));
+            if (!panel || !panel.querySelector(".page-paper")) {
+                if (typeof showToast === "function") showToast("There is no processed preview to print yet.", "info");
+                return;
             }
+            window.print();
+        }
+
+        // ============ Separate-tab Preview (Word-like workspace) ============
+        const PREVIEW_CHANNEL_NAME = "ai-smart-typist-preview-v1";
+        let __previewChannel = null;
+        let __previewTab = null;
+
+        function buildSeparatePreviewTab() {
+            // Must be called directly from the user's click so the browser allows the new tab.
+            const tab = window.open("about:blank", "_blank");
+            if (!tab) {
+                if (typeof showToast === "function") showToast("Popup blocked. Please allow pop-ups for this site and try again.", "error");
+                else alert("Popup blocked. Please allow pop-ups for this site and try again.");
+                return;
+            }
+            __previewTab = tab;
+
+            const doc = tab.document;
+            doc.open();
+            doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AI Smart Typist — Document Preview</title></head><body><div id="separateWordApp"><header class="separate-preview-top"><div class="separate-brand"><span class="separate-word-icon">W</span><span><b>AI Smart Typist</b><small>Document Preview</small></span></div><div class="separate-actions"><button id="separateZoomOut" type="button">−</button><span id="separateZoomValue">100%</span><button id="separateZoomIn" type="button">+</button><button id="separateFit" type="button">↔ Fit</button><button id="separatePrint" type="button">🖨 Print</button><button id="separateClose" type="button">✕ Close tab</button></div></header><main id="separatePreviewPanel"><div id="separatePreviewArea"></div></main><footer class="separate-status"><span id="separatePageStatus">Page: 0 of 0</span><span id="separateWordStatus">Words: 0</span><span class="separate-spacer"></span><span>Preview mode · Live sync</span></footer></div></body></html>`);
+            doc.close();
+
+            // Copy this dashboard's stylesheets so the page rendering matches the dashboard preview.
+            document.querySelectorAll('link[rel="stylesheet"], style').forEach((node) => {
+                try { doc.head.appendChild(node.cloneNode(true)); } catch (_) {}
+            });
+            const extraStyle = doc.createElement("style");
+            extraStyle.textContent = `
+                html,body{margin:0!important;padding:0!important;min-height:100%;background:#c4c8cc!important;font-family:Arial,sans-serif;}
+                #separateWordApp{min-height:100vh;display:flex;flex-direction:column;}
+                .separate-preview-top{position:sticky;top:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 16px;background:#f7f8fa;border-bottom:1px solid #cbd5e1;box-shadow:0 1px 4px #0002;}
+                .separate-brand{display:flex;align-items:center;gap:10px;color:#1f2937}.separate-brand small{display:block;color:#64748b;font-size:11px;margin-top:2px}
+                .separate-word-icon{display:grid;place-items:center;width:30px;height:34px;border-radius:4px;background:#185abd;color:white;font-weight:800;font-size:20px}
+                .separate-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.separate-actions button{border:1px solid #cbd5e1;background:#fff;border-radius:4px;padding:7px 11px;color:#1f2937;cursor:pointer}.separate-actions button:hover{background:#eaf2ff;border-color:#7aa7e8}#separateZoomValue{min-width:42px;text-align:center;font-size:12px;color:#334155}
+                #separatePreviewPanel{flex:1;overflow:auto;padding:22px 12px 32px;background:#c4c8cc}#separatePreviewArea{max-width:1100px;margin:0 auto}
+                #separatePreviewArea .pages-container{background:#c4c8cc!important;border-radius:0!important;padding:18px 14px!important;overflow:visible!important;max-height:none!important}
+                #separatePreviewArea .page-paper{width:794px!important;min-height:1123px!important;padding:96px 94px!important;margin:0 auto 24px!important;border:0!important;border-radius:0!important;box-shadow:0 2px 12px rgba(0,0,0,.28)!important;background:#fff!important;color:#111!important;box-sizing:border-box!important}
+                #separatePreviewArea .page-paper img{max-width:100%;height:auto}#separatePreviewArea .page-paper table{max-width:100%;border-collapse:collapse}
+                .separate-status{height:27px;display:flex;align-items:center;gap:18px;padding:0 12px;background:#185abd;color:#fff;font-size:11px}.separate-spacer{flex:1}
+                @media(max-width:700px){.separate-preview-top{align-items:flex-start;flex-direction:column}.separate-actions{width:100%}#separatePreviewArea .page-paper{width:100%!important;min-height:0!important;padding:24px 18px!important}.separate-status{gap:8px}}
+                @media print{html,body{background:#fff!important}.separate-preview-top,.separate-status{display:none!important}#separatePreviewPanel{padding:0!important;overflow:visible!important;background:#fff!important}#separatePreviewArea .pages-container{padding:0!important;background:#fff!important}#separatePreviewArea .page-paper{width:100%!important;min-height:0!important;margin:0!important;padding:12mm!important;box-shadow:none!important;page-break-after:always;break-after:page}}
+            `;
+            doc.head.appendChild(extraStyle);
+
+            const channel = ("BroadcastChannel" in window) ? new BroadcastChannel(PREVIEW_CHANNEL_NAME) : null;
+            __previewChannel = channel;
+            const sourceArea = document.getElementById("previewArea");
+            const targetArea = doc.getElementById("separatePreviewArea");
+            const sendPreview = () => {
+                if (!tab || tab.closed || !targetArea) return;
+                targetArea.innerHTML = sourceArea ? sourceArea.innerHTML : "";
+                const pages = targetArea.querySelector(".pages-container");
+                if (pages) pages.style.zoom = (zoom / 100).toString();
+                updateSeparateStatus();
+            };
+            let zoom = __previewZoom || 100;
+            function updateSeparateStatus() {
+                const pages = targetArea.querySelectorAll(".page-paper").length;
+                const text = targetArea.innerText || "";
+                const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+                doc.getElementById("separatePageStatus").textContent = `Page: ${pages ? "1 of " + pages : "0 of 0"}`;
+                doc.getElementById("separateWordStatus").textContent = `Words: ${words}`;
+                doc.getElementById("separateZoomValue").textContent = zoom + "%";
+            }
+            function setZoom(next) { zoom = Math.max(50, Math.min(150, next)); const pages = targetArea.querySelector(".pages-container"); if (pages) pages.style.zoom = (zoom/100).toString(); updateSeparateStatus(); }
+            doc.getElementById("separateZoomIn").addEventListener("click", () => setZoom(zoom + 10));
+            doc.getElementById("separateZoomOut").addEventListener("click", () => setZoom(zoom - 10));
+            doc.getElementById("separateFit").addEventListener("click", () => { setZoom(100); doc.getElementById("separatePreviewPanel").scrollTop = 0; });
+            doc.getElementById("separatePrint").addEventListener("click", () => tab.print());
+            doc.getElementById("separateClose").addEventListener("click", () => tab.close());
+            sendPreview();
+
+            if (channel) {
+                channel.onmessage = (event) => {
+                    if (event.data && event.data.type === "preview-refresh") sendPreview();
+                };
+            }
+            // Direct observer keeps this new tab updated whenever OCR or live sync replaces the preview.
+            if (sourceArea && window.MutationObserver) {
+                const observer = new MutationObserver(sendPreview);
+                observer.observe(sourceArea, { childList:true, subtree:true, characterData:true, attributes:true });
+                tab.addEventListener("beforeunload", () => observer.disconnect());
+            }
+            tab.addEventListener("beforeunload", () => { if (__previewChannel) { __previewChannel.close(); __previewChannel = null; } });
+            tab.focus();
         }
 
         function togglePreviewFullscreen() {
-            setPreviewFullscreen(!__isFullscreen);
+            buildSeparatePreviewTab();
         }
 
-        // Escape always closes the preview overlay.
-        document.addEventListener("keydown", function (e) {
-            if (e.key === "Escape" && __isFullscreen) {
-                e.preventDefault();
-                setPreviewFullscreen(false);
-            }
+        // If other dashboard modules explicitly request a refresh, notify the preview tab too.
+        function notifySeparatePreview() {
+            if (__previewChannel) __previewChannel.postMessage({ type:"preview-refresh" });
+        }
+
+        // Preserve preview zoom when live-sync/OCR replaces the rendered pages.
+        const previewAreaForZoom = document.getElementById("previewArea");
+        if (previewAreaForZoom && window.MutationObserver) {
+            const previewZoomObserver = new MutationObserver(() => {
+                const pages = previewAreaForZoom.querySelector(".pages-container");
+                if (pages) pages.style.zoom = (__previewZoom / 100).toString();
+            });
+            previewZoomObserver.observe(previewAreaForZoom, { childList:true, subtree:true });
+        }
+
+
+        // Word-like ribbon tabs (visual workspace tabs).
+        document.querySelectorAll(".word-tab").forEach((tab) => {
+            tab.addEventListener("click", () => {
+                document.querySelectorAll(".word-tab").forEach((item) => item.classList.remove("active"));
+                tab.classList.add("active");
+                const hint = document.querySelector(".word-ribbon-hint");
+                if (hint) hint.textContent = tab.textContent + " · Preview mode";
+            });
         });
+        function updateWordStatus() {
+            const pages = document.querySelectorAll("#previewPanel .page-paper");
+            const pageStatus = document.getElementById("wordPageStatus");
+            const wordStatus = document.getElementById("wordWordStatus");
+            if (pageStatus) pageStatus.textContent = "Page: " + (pages.length ? "1 of " + pages.length : "0 of 0");
+            if (wordStatus) {
+                const text = Array.from(pages).map(p => p.innerText || "").join(" ").trim();
+                const count = text ? text.split(/\s+/).length : 0;
+                wordStatus.textContent = "Words: " + count;
+            }
+        }
+        const wordStatusTarget = document.getElementById("previewArea");
+        if (wordStatusTarget && window.MutationObserver) {
+            new MutationObserver(updateWordStatus).observe(wordStatusTarget, {childList:true, subtree:true, characterData:true});
+            updateWordStatus();
+        }
 
         // ============ Boot ============
         (async () => {
