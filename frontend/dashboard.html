@@ -501,6 +501,64 @@
             }
         }
 
+    
+        /* =====================================================
+           WORD-STYLE PREVIEW WORKSPACE — Phase 24
+           ===================================================== */
+        #previewPanel { min-width: 0; overflow: hidden; }
+        #previewPanel > h2 { display:flex; align-items:center; gap:10px; }
+        #previewPanel .preview-toolbar {
+            display:flex; align-items:center; flex-wrap:wrap; gap:8px !important;
+            padding:10px 12px; margin:0 0 14px !important;
+            background:#f1f5f9; border:1px solid #dbe3ee; border-radius:12px;
+        }
+        #previewPanel .preview-toolbar button {
+            min-height:36px; border-radius:8px !important; font-weight:650; cursor:pointer;
+        }
+        .preview-tool-divider { width:1px; height:26px; background:#cbd5e1; margin:0 3px; }
+        .preview-zoom-group { display:inline-flex; align-items:center; gap:6px; margin-left:auto; }
+        .btn-preview-tool {
+            background:#fff; color:#334155; border:1px solid #cbd5e1;
+            padding:7px 11px; transition:background .15s ease,border-color .15s ease;
+        }
+        .btn-preview-tool:hover { background:#eaf2ff; border-color:#93c5fd; }
+        #previewZoomValue { min-width:48px; text-align:center; color:#334155; font-size:.82rem; font-weight:700; font-variant-numeric:tabular-nums; }
+        #previewPanel #previewArea {
+            min-height:360px; padding:18px; background:#e9eef5;
+            border:1px solid #d8e0ea; border-radius:12px; overflow:auto;
+        }
+        #previewPanel .pages-container {
+            max-height:min(72vh,900px); overflow:auto; padding:24px 16px;
+            background:#e9eef5; border-radius:10px; scrollbar-gutter:stable;
+        }
+        #previewPanel .page-paper {
+            box-sizing:border-box; width:min(794px,100%); min-height:1123px;
+            margin:0 auto 28px; padding:64px 68px; background:#fff; color:#1e293b;
+            border:1px solid #dce3ec; border-radius:2px;
+            box-shadow:0 5px 22px rgba(15,23,42,.13); overflow-wrap:anywhere;
+        }
+        #previewPanel .page-tab { cursor:pointer; }
+        #previewPanel .page-paper img { max-width:100%; height:auto; }
+        #previewPanel .page-paper table { max-width:100%; border-collapse:collapse; }
+        #previewPanel .page-paper td,#previewPanel .page-paper th { overflow-wrap:anywhere; }
+        #previewPanel.fullscreen-active #previewArea { min-height:calc(100vh - 180px); }
+        #previewPanel.fullscreen-active .pages-container { max-height:calc(100vh - 210px) !important; }
+        @media(max-width:640px) {
+            #previewPanel #previewArea { padding:7px; }
+            #previewPanel .pages-container { padding:10px 5px; }
+            #previewPanel .page-paper { min-height:0; padding:22px 18px; margin-bottom:14px; }
+            .preview-zoom-group { margin-left:0; }
+            #previewPanel .preview-toolbar { padding:8px; }
+        }
+        @media print {
+            body * { visibility:hidden !important; }
+            #previewPanel,#previewPanel * { visibility:visible !important; }
+            #previewPanel { position:absolute !important; inset:0 !important; width:100% !important; padding:0 !important; box-shadow:none !important; border:0 !important; overflow:visible !important; }
+            #previewPanel > h2,#previewPanel .preview-toolbar,#previewPanel .page-tabs,#previewPanel .btn-copy-all,#previewPanel .btn-copy-page { display:none !important; }
+            #previewPanel #previewArea,#previewPanel .pages-container { max-height:none !important; overflow:visible !important; padding:0 !important; background:#fff !important; border:0 !important; }
+            #previewPanel .page-paper { width:100% !important; min-height:0 !important; margin:0 !important; padding:12mm !important; border:0 !important; box-shadow:none !important; page-break-after:always; break-after:page; }
+        }
+
     </style>
 </head>
 <body>
@@ -645,8 +703,16 @@
                         <button class="btn-fullscreen" onclick="togglePreviewFullscreen()" title="Fullscreen preview" id="btnFullscreen">⛶</button>
                     </h2>
                     <div class="preview-toolbar" id="previewToolbar" style="display:none;">
-                        <button class="btn-download-docx" id="btnDownloadDocx" onclick="downloadDocx('a4')">💾 A4 DOCX</button>
-                        <button class="btn-download-replica" id="btnDownloadReplica" onclick="downloadDocx('replica')">📐 Replica DOCX</button>
+                        <button class="btn-download-docx" id="btnDownloadDocx" onclick="downloadDocx('a4')">💾 Download A4</button>
+                        <button class="btn-download-replica" id="btnDownloadReplica" onclick="downloadDocx('replica')">📐 Download Replica</button>
+                        <span class="preview-tool-divider" aria-hidden="true"></span>
+                        <button class="btn-preview-tool" type="button" onclick="previewZoomOut()" title="Zoom out" aria-label="Zoom out">−</button>
+                        <span id="previewZoomValue">100%</span>
+                        <button class="btn-preview-tool" type="button" onclick="previewZoomIn()" title="Zoom in" aria-label="Zoom in">+</button>
+                        <button class="btn-preview-tool" type="button" onclick="previewFitWidth()" title="Fit preview to width">↔ Fit</button>
+                        <div class="preview-zoom-group">
+                            <button class="btn-preview-tool" type="button" onclick="printPreview()" title="Print preview">🖨 Print</button>
+                        </div>
                     </div>
 
                     <div id="uploadProgressBar" style="display:none; margin-bottom: 14px;">
@@ -1126,6 +1192,31 @@
             if (overlay) overlay.classList.remove("show");
         }
 
+        // ============ Preview tools (Phase 24) ============
+        let __previewZoom = 100;
+
+        function applyPreviewZoom() {
+            const container = document.querySelector("#previewPanel .pages-container");
+            const value = document.getElementById("previewZoomValue");
+            if (container) container.style.zoom = (__previewZoom / 100).toString();
+            if (value) value.textContent = __previewZoom + "%";
+        }
+        function previewZoomIn() { __previewZoom = Math.min(150, __previewZoom + 10); applyPreviewZoom(); }
+        function previewZoomOut() { __previewZoom = Math.max(50, __previewZoom - 10); applyPreviewZoom(); }
+        function previewFitWidth() {
+            __previewZoom = 100; applyPreviewZoom();
+            const container = document.querySelector("#previewPanel .pages-container");
+            if (container) container.scrollTop = 0;
+        }
+        function printPreview() {
+            const panel = document.getElementById("previewPanel");
+            if (!panel || !panel.querySelector(".page-paper")) {
+                if (typeof showToast === "function") showToast("There is no processed preview to print yet.", "info");
+                return;
+            }
+            window.print();
+        }
+
         // ============ Fullscreen Preview (stable CSS-only mode) ============
         let __isFullscreen = false;
 
@@ -1149,6 +1240,16 @@
 
         function togglePreviewFullscreen() {
             setPreviewFullscreen(!__isFullscreen);
+        }
+
+        // Preserve preview zoom when live-sync/OCR replaces the rendered pages.
+        const previewAreaForZoom = document.getElementById("previewArea");
+        if (previewAreaForZoom && window.MutationObserver) {
+            const previewZoomObserver = new MutationObserver(() => {
+                const pages = previewAreaForZoom.querySelector(".pages-container");
+                if (pages) pages.style.zoom = (__previewZoom / 100).toString();
+            });
+            previewZoomObserver.observe(previewAreaForZoom, { childList:true, subtree:true });
         }
 
         // Escape always closes the preview overlay.
