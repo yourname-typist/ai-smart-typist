@@ -559,6 +559,47 @@
             #previewPanel .page-paper { width:100% !important; min-height:0 !important; margin:0 !important; padding:12mm !important; border:0 !important; box-shadow:none !important; page-break-after:always; break-after:page; }
         }
 
+
+        /* ===== Word desktop-inspired chrome ===== */
+        #previewPanel { padding:0 !important; background:#f5f6f8 !important; border:1px solid #cbd0d6 !important; border-radius:4px !important; }
+        #previewPanel > h2 { padding:16px 18px 12px !important; margin:0 !important; background:#fff; border-bottom:1px solid #d7dce2; }
+        #previewPanel > h2 .live-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#16a34a; }
+        #previewPanel > h2 #btnFullscreen { margin-left:4px; }
+        .word-window { font-family:Calibri,Arial,sans-serif; color:#222; background:#fff; border-bottom:1px solid #bfc5cc; }
+        .word-titlebar { height:34px; padding:0 12px; display:flex; align-items:center; justify-content:space-between; background:#f5f6f8; font-size:12px; }
+        .word-title-left { display:flex; align-items:center; gap:9px; min-width:0; }
+        .word-app-icon { display:inline-flex; width:19px; height:19px; align-items:center; justify-content:center; color:#fff; background:#185abd; font-weight:800; border-radius:2px; font-size:13px; }
+        .word-title-separator { color:#a1a1aa; }.word-doc-name { color:#50545a; }.word-saved-state { color:#64748b; font-size:11px; }
+        .word-title-actions { display:flex; gap:4px; }.word-title-actions button { width:28px; height:24px; border:0; background:transparent; color:#444; }
+        .word-tabs { min-height:34px; display:flex; align-items:stretch; gap:2px; padding:0 12px; border-bottom:1px solid #d6d9de; background:#fff; }
+        .word-tab { padding:7px 13px; border:0; border-bottom:2px solid transparent; background:transparent; color:#333; font-size:12px; cursor:pointer; }
+        .word-tab.active { color:#185abd; border-bottom-color:#185abd; font-weight:700; }
+        .word-tab:hover { background:#f1f5f9; }.word-tabs-spacer { flex:1; }.word-ribbon-hint { align-self:center; color:#64748b; font-size:11px; padding-right:5px; }
+        .word-ribbon { min-height:92px; display:flex; align-items:stretch; gap:0; padding:6px 8px 2px; background:#fff; overflow-x:auto; }
+        .word-ribbon-group { flex:0 0 auto; display:flex; flex-direction:column; justify-content:space-between; min-height:80px; padding:0 10px 3px; border-right:1px solid #e2e5e9; }
+        .word-ribbon-group > label { text-align:center; color:#6b7280; font-size:10px; padding-top:4px; }
+        .word-ribbon-controls { display:flex; flex-direction:column; gap:5px; }.word-ribbon-controls button,.word-format-row button { border:1px solid transparent; border-radius:3px; background:#fff; color:#333; padding:4px 6px; font-size:11px; cursor:pointer; }
+        .word-ribbon-controls button:hover,.word-format-row button:hover { background:#eaf2fc; border-color:#b8cce8; }
+        .word-ribbon-controls button:disabled { color:#9ca3af; }.word-paste { min-width:42px; min-height:48px; font-size:20px !important; }.word-paste small { display:block; font-size:10px; }
+        .word-ribbon-controls select { height:23px; border:1px solid #bfc5cc; border-radius:2px; font-size:11px; background:#fff; }.word-ribbon-group.font { min-width:190px; }
+        .word-format-row { display:flex; gap:2px; }.word-format-row button { min-width:23px; height:24px; font-size:12px; }
+        .word-ribbon-group.paragraph { min-width:160px; }.word-style-cards { display:flex; gap:5px; align-items:center; height:65px; }
+        .word-style-cards button { min-width:66px; height:58px; padding:4px; border:1px solid #d5d9df; background:#fff; color:#334155; cursor:pointer; }
+        .word-style-cards button b { display:block; font-family:Georgia,serif; font-size:16px; }.word-style-cards button small { display:block; font-size:10px; margin-top:6px; }.word-style-cards button.selected { border:2px solid #d6a928; background:#fffdf4; }
+        .word-ribbon-group.editing { border:0; }.word-ribbon-group.editing button { text-align:left; }
+        #previewPanel .preview-toolbar { border-radius:0 !important; border:0 !important; border-bottom:1px solid #cbd0d6 !important; margin:0 !important; padding:7px 10px !important; background:#f2f3f5 !important; }
+        #previewPanel .preview-toolbar button { min-height:29px !important; padding:5px 10px !important; border-radius:3px !important; font-size:11px !important; box-shadow:none !important; }
+        #previewPanel #previewArea { border:0 !important; border-radius:0 !important; background:#c4c8cc !important; padding:24px 16px !important; min-height:430px; }
+        #previewPanel .pages-container { background:#c4c8cc !important; border-radius:0 !important; padding:20px 14px !important; }
+        #previewPanel .page-paper { width:794px !important; min-height:1123px !important; padding:96px 94px !important; margin:0 auto 24px !important; border:0 !important; border-radius:0 !important; box-shadow:0 2px 12px rgba(0,0,0,.28) !important; color:#111 !important; }
+        .word-statusbar { min-height:27px; display:flex; align-items:center; gap:0; padding:0 10px; background:#f2f3f5; border-top:1px solid #c4c8cc; color:#3f4650; font:11px Calibri,Arial,sans-serif; }
+        .word-statusbar > span:not(.word-status-spacer) { padding:5px 10px; border-right:1px solid #d5d9df; }.word-status-language { color:#475569; }.word-status-spacer { flex:1; }
+        .word-statusbar button { width:25px; height:22px; border:0; background:transparent; color:#475569; cursor:pointer; }.word-statusbar button:hover { background:#e1e7ef; }
+        #wordStatusZoom { min-width:42px; text-align:center; font-variant-numeric:tabular-nums; }
+        #previewPanel.fullscreen-active { border-radius:0 !important; }.fullscreen-active .word-ribbon { min-height:82px; }
+        @media(max-width:700px) { .word-ribbon { min-height:75px; }.word-ribbon-group.styles,.word-ribbon-group.editing { display:none; }.word-tab { padding:7px 9px; }.word-ribbon-group { padding:0 7px; }.word-status-language { display:none; } #previewPanel .page-paper { width:100% !important; min-height:0 !important; padding:24px 18px !important; } }
+        @media print { .word-window,.word-statusbar { display:none !important; } #previewPanel > h2 { display:none !important; } }
+
     </style>
 </head>
 <body>
@@ -702,6 +743,30 @@
                         </span>
                         <button class="btn-fullscreen" onclick="togglePreviewFullscreen()" title="Fullscreen preview" id="btnFullscreen">⛶</button>
                     </h2>
+                    <!-- Microsoft Word-inspired document editor chrome -->
+                    <div class="word-window" id="wordWindow">
+                        <div class="word-titlebar">
+                            <div class="word-title-left"><span class="word-app-icon">W</span><span>AI Smart Typist</span><span class="word-title-separator">|</span><span class="word-doc-name">Document Preview</span><span class="word-saved-state">● Saved</span></div>
+                            <div class="word-title-actions"><button type="button" title="Minimize">−</button><button type="button" title="Maximize">□</button></div>
+                        </div>
+                        <div class="word-tabs" role="tablist" aria-label="Document tools">
+                            <button class="word-tab active" type="button" data-word-tab="home">Home</button>
+                            <button class="word-tab" type="button" data-word-tab="insert">Insert</button>
+                            <button class="word-tab" type="button" data-word-tab="layout">Page Layout</button>
+                            <button class="word-tab" type="button" data-word-tab="references">References</button>
+                            <button class="word-tab" type="button" data-word-tab="review">Review</button>
+                            <button class="word-tab" type="button" data-word-tab="view">View</button>
+                            <span class="word-tabs-spacer"></span><span class="word-ribbon-hint">Preview mode</span>
+                        </div>
+                        <div class="word-ribbon" id="wordRibbon">
+                            <div class="word-ribbon-group clipboard"><div class="word-ribbon-controls"><button type="button" class="word-paste" title="Paste">📋<small>Paste</small></button><div><button type="button" disabled>Cut</button><button type="button" disabled>Copy</button><button type="button" disabled>Format Painter</button></div></div><label>Clipboard</label></div>
+                            <div class="word-ribbon-group font"><div class="word-ribbon-controls"><select aria-label="Font family" id="wordFontFamily"><option>Nirmala UI</option><option>Arial</option><option>Times New Roman</option><option>Calibri</option></select><select aria-label="Font size" id="wordFontSize"><option>10</option><option selected>11</option><option>12</option><option>14</option><option>16</option><option>18</option></select><div class="word-format-row"><button type="button" title="Bold"><b>B</b></button><button type="button" title="Italic"><i>I</i></button><button type="button" title="Underline"><u>U</u></button><button type="button" title="Text highlight">ab</button><button type="button" title="Font color">A</button></div></div><label>Font</label></div>
+                            <div class="word-ribbon-group paragraph"><div class="word-ribbon-controls"><div class="word-format-row"><button type="button" title="Bullets">•≡</button><button type="button" title="Numbering">1.</button><button type="button" title="Decrease indent">⇤</button><button type="button" title="Increase indent">⇥</button><button type="button" title="Align left">☰</button><button type="button" title="Center">≡</button><button type="button" title="Align right">☷</button><button type="button" title="Justify">▤</button></div><div class="word-format-row"><button type="button" title="Line spacing">↕</button><button type="button" title="Borders">▦</button><button type="button" title="Shading">▰</button></div></div><label>Paragraph</label></div>
+                            <div class="word-ribbon-group styles"><div class="word-style-cards"><button type="button" class="selected"><b> AaBbCc</b><small>Normal</small></button><button type="button"><b> AaBbCc</b><small>No Spacing</small></button><button type="button"><b> AaBbCc</b><small>Heading 1</small></button><button type="button"><b> AaBbCc</b><small>Heading 2</small></button><button type="button"><b> AaBbCc</b><small>Title</small></button></div><label>Styles</label></div>
+                            <div class="word-ribbon-group editing"><div class="word-ribbon-controls"><button type="button">🔎 Find</button><button type="button">Replace</button><button type="button">Select</button></div><label>Editing</label></div>
+                        </div>
+                    </div>
+
                     <div class="preview-toolbar" id="previewToolbar" style="display:none;">
                         <button class="btn-download-docx" id="btnDownloadDocx" onclick="downloadDocx('a4')">💾 Download A4</button>
                         <button class="btn-download-replica" id="btnDownloadReplica" onclick="downloadDocx('replica')">📐 Download Replica</button>
@@ -729,6 +794,7 @@
                         <div class="icon">📑</div>
                         <p>Add pages and click "Process All Pages"<br/>to see extracted text here.</p>
                     </div>
+                    <div class="word-statusbar" id="wordStatusbar"><span id="wordPageStatus">Page: 0 of 0</span><span id="wordWordStatus">Words: 0</span><span class="word-status-language">English (U.S.)</span><span class="word-status-spacer"></span><button type="button" onclick="previewFitWidth()" title="Fit page">▣</button><button type="button" onclick="previewZoomOut()" title="Zoom out">−</button><span id="wordStatusZoom">100%</span><button type="button" onclick="previewZoomIn()" title="Zoom in">+</button></div>
                 </div>
 
             </section>
@@ -1200,6 +1266,8 @@
             const value = document.getElementById("previewZoomValue");
             if (container) container.style.zoom = (__previewZoom / 100).toString();
             if (value) value.textContent = __previewZoom + "%";
+            const statusZoom = document.getElementById("wordStatusZoom");
+            if (statusZoom) statusZoom.textContent = __previewZoom + "%";
         }
         function previewZoomIn() { __previewZoom = Math.min(150, __previewZoom + 10); applyPreviewZoom(); }
         function previewZoomOut() { __previewZoom = Math.max(50, __previewZoom - 10); applyPreviewZoom(); }
@@ -1259,6 +1327,32 @@
                 setPreviewFullscreen(false);
             }
         });
+
+        // Word-like ribbon tabs (visual workspace tabs).
+        document.querySelectorAll(".word-tab").forEach((tab) => {
+            tab.addEventListener("click", () => {
+                document.querySelectorAll(".word-tab").forEach((item) => item.classList.remove("active"));
+                tab.classList.add("active");
+                const hint = document.querySelector(".word-ribbon-hint");
+                if (hint) hint.textContent = tab.textContent + " · Preview mode";
+            });
+        });
+        function updateWordStatus() {
+            const pages = document.querySelectorAll("#previewPanel .page-paper");
+            const pageStatus = document.getElementById("wordPageStatus");
+            const wordStatus = document.getElementById("wordWordStatus");
+            if (pageStatus) pageStatus.textContent = "Page: " + (pages.length ? "1 of " + pages.length : "0 of 0");
+            if (wordStatus) {
+                const text = Array.from(pages).map(p => p.innerText || "").join(" ").trim();
+                const count = text ? text.split(/\s+/).length : 0;
+                wordStatus.textContent = "Words: " + count;
+            }
+        }
+        const wordStatusTarget = document.getElementById("previewArea");
+        if (wordStatusTarget && window.MutationObserver) {
+            new MutationObserver(updateWordStatus).observe(wordStatusTarget, {childList:true, subtree:true, characterData:true});
+            updateWordStatus();
+        }
 
         // ============ Boot ============
         (async () => {
