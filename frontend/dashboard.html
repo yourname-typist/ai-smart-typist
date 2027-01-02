@@ -642,7 +642,7 @@
                             <span class="live-dot"></span>
                             LIVE SYNC
                         </span>
-                        <button class="btn-fullscreen" onclick="togglePreviewFullscreen()" title="Open fullscreen preview in a new Chrome tab" aria-label="Open fullscreen preview in a new Chrome tab" id="btnFullscreen">⛶</button>
+                        <button class="btn-fullscreen" onclick="togglePreviewFullscreen()" title="Fullscreen preview" id="btnFullscreen">⛶</button>
                     </h2>
                     <div class="preview-toolbar" id="previewToolbar" style="display:none;">
                         <button class="btn-download-docx" id="btnDownloadDocx" onclick="downloadDocx('a4')">💾 A4 DOCX</button>
@@ -1126,120 +1126,39 @@
             if (overlay) overlay.classList.remove("show");
         }
 
-        // ============ Open Preview in a separate Chrome tab ============
-        let __previewTab = null;
-        let __previewTabObserver = null;
+        // ============ Fullscreen Preview (stable CSS-only mode) ============
+        let __isFullscreen = false;
 
-        function openPreviewInNewTab() {
-            // Must run directly from the user's click so Chrome does not block the popup.
-            if (__previewTab && !__previewTab.closed) {
-                __previewTab.focus();
-                syncPreviewToNewTab();
-                return;
+        function setPreviewFullscreen(enabled) {
+            const panel = document.getElementById("previewPanel");
+            const btn = document.getElementById("btnFullscreen");
+
+            if (!panel) return;
+
+            __isFullscreen = Boolean(enabled);
+            panel.classList.toggle("fullscreen-active", __isFullscreen);
+            document.body.classList.toggle("fullscreen-body", __isFullscreen);
+
+            if (btn) {
+                btn.textContent = __isFullscreen ? "✕" : "⛶";
+                btn.title = __isFullscreen ? "Exit fullscreen" : "Fullscreen preview";
+                btn.setAttribute("aria-label", btn.title);
+                btn.setAttribute("aria-pressed", String(__isFullscreen));
             }
-
-            __previewTab = window.open("", "AISmartTypistPreview");
-            if (!__previewTab) {
-                alert("Chrome ne preview tab block kar diya hai. Address bar ke paas Pop-ups allow karein, phir dobara Fullscreen dabayein.");
-                return;
-            }
-
-            const w = __previewTab;
-            w.document.open();
-            w.document.write(`<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Document Preview — AI Smart Typist</title>
-<style>
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;font-family:Arial, sans-serif;background:#cfd2d6;color:#202124}
-.preview-topbar{height:54px;background:#fff;border-bottom:1px solid #d8dce2;display:flex;align-items:center;gap:10px;padding:0 18px;position:sticky;top:0;z-index:999;box-shadow:0 1px 4px #00000012}
-.preview-brand{font-weight:700;color:#174ea6;margin-right:auto}
-.preview-action{border:1px solid #c8ccd2;background:#fff;border-radius:5px;padding:8px 13px;cursor:pointer;font-size:13px}
-.preview-action:hover{background:#eef3fb}
-#previewWorkspace{padding:28px 18px 60px;min-height:calc(100vh - 54px);overflow:auto}
-#previewRoot{margin:0 auto;transform-origin:top center;width:100%;max-width:1100px}
-#previewRoot .pages-container{height:auto!important;max-height:none!important;overflow:visible!important}
-#previewRoot .page-paper{margin-left:auto!important;margin-right:auto!important;box-shadow:0 2px 12px #0003}
-.preview-status{position:fixed;bottom:0;left:0;right:0;height:28px;background:#f7f8fa;border-top:1px solid #d7dbe0;display:flex;align-items:center;padding:0 14px;font-size:12px;color:#5f6368;z-index:999}
-.empty-state{background:#fff;padding:50px;text-align:center;border-radius:4px}
-@media print{.preview-topbar,.preview-status{display:none!important}html,body,#previewWorkspace{background:#fff!important;padding:0!important}#previewRoot{max-width:none!important;transform:none!important}.page-paper{box-shadow:none!important;break-after:page}}
-</style>
-</head>
-<body>
-<div class="preview-topbar">
-  <div class="preview-brand">📄 AI Smart Typist — Document Preview</div>
-  <button class="preview-action" onclick="zoomPreview(-10)">−</button>
-  <span id="zoomLabel" style="font-size:13px;min-width:42px;text-align:center">100%</span>
-  <button class="preview-action" onclick="zoomPreview(10)">+</button>
-  <button class="preview-action" onclick="fitPreview()">Fit</button>
-  <button class="preview-action" onclick="window.print()">🖨 Print</button>
-  <button class="preview-action" onclick="downloadFromDashboard('a4')">💾 A4 DOCX</button>
-  <button class="preview-action" onclick="downloadFromDashboard('replica')">📐 Replica DOCX</button>
-  <button class="preview-action" onclick="window.close()">✕ Close</button>
-</div>
-<div id="previewWorkspace"><div id="previewRoot"><p style="text-align:center;color:#666">Loading preview…</p></div></div>
-<div class="preview-status"><span id="pageStatus">Live preview</span><span style="margin-left:auto">AI Smart Typist</span></div>
-<script>
-let currentZoom=100;
-function zoomPreview(delta){currentZoom=Math.max(40,Math.min(180,currentZoom+delta));document.getElementById('previewRoot').style.zoom=currentZoom+'%';document.getElementById('zoomLabel').textContent=currentZoom+'%';}
-function fitPreview(){currentZoom=100;document.getElementById('previewRoot').style.zoom='100%';document.getElementById('zoomLabel').textContent='100%';}
-function downloadFromDashboard(mode){try{if(window.opener&&!window.opener.closed&&typeof window.opener.downloadDocx==='function'){window.opener.downloadDocx(mode);}else{alert('Download ke liye original Dashboard tab khula rakhein.');}}catch(e){alert('Dashboard se connection nahi ho pa raha.');}}
-window.addEventListener('message',function(e){if(e.origin!==location.origin)return;if(e.data&&e.data.type==='AI_TYPST_PREVIEW_UPDATE'){document.getElementById('previewRoot').innerHTML=e.data.html||'';document.getElementById('pageStatus').textContent=e.data.status||'Live preview updated';}});
-<\/script>
-</body>
-</html>`);
-            w.document.close();
-
-            // Copy the dashboard's existing stylesheets and inline styles so the
-            // extracted page layout (tables, headings, page breaks) stays intact.
-            try {
-                document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
-                    const clone = w.document.createElement('link');
-                    clone.rel = 'stylesheet';
-                    clone.href = link.href;
-                    w.document.head.appendChild(clone);
-                });
-                document.querySelectorAll('style').forEach(style => {
-                    const clone = w.document.createElement('style');
-                    clone.textContent = style.textContent;
-                    w.document.head.appendChild(clone);
-                });
-            } catch (err) {
-                console.warn('Could not copy all preview styles:', err);
-            }
-
-            syncPreviewToNewTab();
-            if (__previewTabObserver) __previewTabObserver.disconnect();
-            const source = document.getElementById('previewArea');
-            if (source && window.MutationObserver) {
-                __previewTabObserver = new MutationObserver(() => syncPreviewToNewTab());
-                __previewTabObserver.observe(source, { childList: true, subtree: true, characterData: true, attributes: true });
-            }
-            // Also refresh once after the styles and page content finish loading.
-            setTimeout(syncPreviewToNewTab, 250);
-            setTimeout(syncPreviewToNewTab, 1000);
-        }
-
-        function syncPreviewToNewTab() {
-            if (!__previewTab || __previewTab.closed) return;
-            const source = document.getElementById('previewArea');
-            if (!source || !__previewTab.document.getElementById('previewRoot')) return;
-            const root = __previewTab.document.getElementById('previewRoot');
-            root.innerHTML = source.innerHTML;
-            const pages = source.querySelectorAll('.page-paper').length;
-            const status = __previewTab.document.getElementById('pageStatus');
-            if (status) status.textContent = pages ? `Page${pages === 1 ? '' : 's'}: ${pages} • Live Sync` : 'Waiting for document';
         }
 
         function togglePreviewFullscreen() {
-            openPreviewInNewTab();
+            setPreviewFullscreen(!__isFullscreen);
         }
 
-        // If the original Dashboard tab is closed, the preview remains readable;
-        // download buttons will ask the user to reopen the Dashboard.
+        // Escape always closes the preview overlay.
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && __isFullscreen) {
+                e.preventDefault();
+                setPreviewFullscreen(false);
+            }
+        });
+
         // ============ Boot ============
         (async () => {
             const session = await requireAuth();
