@@ -1125,7 +1125,7 @@
         }
 
         // ============ Fullscreen Preview (Phase 23c) ============
-        let __isFullscreen = false;
+                let __isFullscreen = false;
 
         function togglePreviewFullscreen() {
             const panel = document.getElementById("previewPanel");
@@ -1142,12 +1142,6 @@
                     btn.textContent = "✕";
                     btn.title = "Exit fullscreen";
                 }
-
-                try {
-                    if (panel.requestFullscreen) {
-                        panel.requestFullscreen().catch(() => {});
-                    }
-                } catch (_) {}
             } else {
                 panel.classList.remove("fullscreen-active");
                 document.body.classList.remove("fullscreen-body");
@@ -1157,32 +1151,12 @@
                     btn.textContent = "⛶";
                     btn.title = "Fullscreen preview";
                 }
-
-                try {
-                    if (document.fullscreenElement && document.exitFullscreen) {
-                        document.exitFullscreen().catch(() => {});
-                    }
-                } catch (_) {}
             }
         }
 
         document.addEventListener("keydown", function (e) {
             if (e.key === "Escape" && __isFullscreen) {
                 togglePreviewFullscreen();
-            }
-        });
-
-        document.addEventListener("fullscreenchange", function () {
-            if (!document.fullscreenElement && __isFullscreen) {
-                const panel = document.getElementById("previewPanel");
-                const btn = document.getElementById("btnFullscreen");
-                if (panel) panel.classList.remove("fullscreen-active");
-                document.body.classList.remove("fullscreen-body");
-                __isFullscreen = false;
-                if (btn) {
-                    btn.textContent = "⛶";
-                    btn.title = "Fullscreen preview";
-                }
             }
         });
 
